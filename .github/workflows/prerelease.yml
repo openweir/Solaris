@@ -1,74 +1,116 @@
-# Previews as GitHub pre-releases (docs/release.md "预览版"): after CI passes on develop, its
-# unsigned macOS disk image and Windows installers go out as v<version>-preview.<N> (N counts
-# from 1 per version), so testers download them from the release page instead of Actions artifacts. main
-# holds what is to be released, and its v* tags make the signed releases (release.yml). Pre-releases
-# are never offered as updates (src/openweir/update/releases.py reads releases/latest only), and
-# only the newest is kept. A CI run that built no installer (documentation only) publishes
-# nothing.
+# Previews as GitHub pre-releases (docs/release.md "预览版"): the last job of CI (ci.yml) calls
+# this on a push to develop once every check has passed, so it runs this commit's copy and
+# publishes the installers this CI run built. Its unsigned macOS disk image, Windows installers
+# and Linux .deb and .rpm packages (x64 and arm64) go out as v<version>-preview.<N> (N counts
+# from 1 per version), so testers download them from the release page instead of Actions
+# artifacts. main holds what is to be released, and its v* tags make the signed releases
+# (release.yml), which carry no Linux packages until they are signed too. Pre-releases are never
+# offered as updates (src/openweir/update/releases.py reads releases/latest only), and only the
+# newest is kept, so a preview carries every platform: a develop push that builds one platform's
+# installers builds them all (scripts/ci_changes.py), and a run without each of them publishes
+# nothing and leaves the previous preview in place. A CI run that built no installer
+# (documentation only) publishes nothing either.
 name: Preview
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [develop]
-
-permissions:
-  contents: write
-  actions: read
-
-concurrency:
-  group: prerelease
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      version:
+        description: The version CI computed (scripts/next_version.py)
+        required: true
+        type: string
 
 jobs:
   publish:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+    # A newer develop commit supersedes the preview being published.
+    concurrency:
+      group: prerelease
+      cancel-in-progress: true
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          persist-credentials: false
-
-      # The Windows installers are kept for a day and the disk image for a week (ci.yml).
+      # CI keeps the installers for a week (ci.yml), long enough for a rerun of this job. When
+      # nothing matches, nothing is downloaded and dist is not created. The Linux packages come
+      # with a .sha256 each, from the machine that built them.
       - name: Installers from the CI run
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
         with:
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          pattern: "{macos-universal,windows-installer}-*"
+          pattern: "{macos-universal,windows-installer,linux-package}-*"
           merge-multiple: true
           path: dist
 
       - name: Name the files after the preview version
         id: files
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           shopt -s nullglob
-          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          # CI's changes job computed it from git (scripts/next_version.py).
+          version="$VERSION"
+          skip() {
+            echo "$1" >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)" != "$HEAD_SHA" ]; then
+            skip "A later develop commit has superseded this CI run."
+          fi
+          # develop at a released commit (main merged back) has nothing new to preview.
+          released=$(gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            --jq '(.isDraft or .isPrerelease) | not' 2>/dev/null || true)
+          if [ "$released" = true ]; then
+            skip "v$version is already released; no preview."
+          fi
+          mkdir -p dist
+          cd dist
+          # The Linux packages arrive as their builders hashed them, or the job fails.
+          for sums in *.sha256; do
+            if ! sha256sum --check --strict --quiet "$sums"; then
+              echo "::error::${sums%.sha256} does not match the checksum its build wrote"
+              exit 1
+            fi
+            rm -- "$sums"
+          done
+          dmgs=(*.dmg)
+          x64=(OpenWeir-*-windows-x64-setup.exe)
+          arm64=(OpenWeir-*-windows-arm64-setup.exe)
+          debs_x64=(OpenWeir-*-linux-x64.deb)
+          debs_arm64=(OpenWeir-*-linux-arm64.deb)
+          rpms_x64=(OpenWeir-*-linux-x64.rpm)
+          rpms_arm64=(OpenWeir-*-linux-arm64.rpm)
+          counts=(${#dmgs[@]} ${#x64[@]} ${#arm64[@]} ${#debs_x64[@]} ${#debs_arm64[@]} ${#rpms_x64[@]} ${#rpms_arm64[@]})
+          total=0
+          for count in "${counts[@]}"; do total=$((total + count)); done
+          if [ "$total" -eq 0 ]; then
+            skip "This CI run built no installer; nothing to publish."
+          fi
+          # The new preview replaces the previous one, so it carries every platform or is not made.
+          if [ "${counts[*]}" != "1 1 1 1 1 1 1" ]; then
+            echo "::warning::Found ${#dmgs[@]} disk image(s), ${#x64[@]} x64 and ${#arm64[@]} ARM64 Windows installer(s), ${#debs_x64[@]} x64 and ${#debs_arm64[@]} arm64 .deb, ${#rpms_x64[@]} x64 and ${#rpms_arm64[@]} arm64 .rpm, not one of each; the previous preview stays"
+            skip "Not one of each installer; no preview, and the previous one stays."
+          fi
           # Previews of a version count from 1: the next number after this version's newest preview.
           last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
             --jq "[.[].tagName | select(startswith(\"v$version-preview.\")) | ltrimstr(\"v$version-preview.\") | select(test(\"^[0-9]+\$\")) | tonumber] | max // 0")
           preview="$version-preview.$((last + 1))"
-          echo "tag=v$preview" >> "$GITHUB_OUTPUT"
-          echo "version=$preview" >> "$GITHUB_OUTPUT"
-          cd dist
-          for dmg in *.dmg; do mv "$dmg" "OpenWeir-$preview-macos-universal-unsigned.dmg"; done
-          for exe in OpenWeir-*-windows-*-setup.exe; do
-            arch=$(echo "$exe" | sed -E 's/.*-windows-([a-z0-9]+)-setup\.exe/\1/')
-            mv "$exe" "OpenWeir-$preview-windows-$arch-unsigned-setup.exe"
-          done
+          mv "${dmgs[0]}" "OpenWeir-$preview-macos-universal-unsigned.dmg"
+          mv "${x64[0]}" "OpenWeir-$preview-windows-x64-unsigned-setup.exe"
+          mv "${arm64[0]}" "OpenWeir-$preview-windows-arm64-unsigned-setup.exe"
+          mv "${debs_x64[0]}" "OpenWeir-$preview-linux-x64-unsigned.deb"
+          mv "${debs_arm64[0]}" "OpenWeir-$preview-linux-arm64-unsigned.deb"
+          mv "${rpms_x64[0]}" "OpenWeir-$preview-linux-x64-unsigned.rpm"
+          mv "${rpms_arm64[0]}" "OpenWeir-$preview-linux-arm64-unsigned.rpm"
           files=(OpenWeir-*)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "This CI run built no installer; nothing to publish"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           sha256sum "${files[@]}" > SHA256SUMS
           ls -l
+          echo "tag=v$preview" >> "$GITHUB_OUTPUT"
+          echo "version=$preview" >> "$GITHUB_OUTPUT"
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
       - name: Publish the pre-release
@@ -78,10 +120,21 @@ jobs:
           VERSION: ${{ steps.files.outputs.version }}
         run: |
           cat > notes.md <<EOF
+          Preview of OpenWeir $VERSION, built from ${HEAD_SHA:0:7} on develop.
+
+          - **Previews are unsigned**; only stable releases published from main are signed and notarized. On Windows, SmartScreen warns about an unknown publisher: choose **More info → Run anyway**.
+          - **On macOS you can look around but not connect**: the system extension needs a Developer ID signature and notarization before it can be activated.
+          - **Linux** (x64: Ubuntu 22.04, Debian 12, Fedora 41 or later; arm64: Ubuntu 24.04, Debian 13, Fedora 41 or later): \`sudo apt install ./OpenWeir-$VERSION-linux-x64-unsigned.deb\` or \`sudo dnf install ./OpenWeir-$VERSION-linux-x64-unsigned.rpm\` (\`arm64\` likewise). The packages carry no signature, so check them against \`SHA256SUMS\` first. A preview of the same version as the one installed needs \`sudo apt install --reinstall ./…\` or \`sudo dnf reinstall ./…\`. Without the GNOME AppIndicator extension there is no tray icon, and closing the window quits OpenWeir.
+          - In-app updates never offer previews; switch to the stable release once it is out.
+          - Verify the downloads with \`SHA256SUMS\`.
+
+          ---
+
           OpenWeir $VERSION 预览版，由 develop 上的 ${HEAD_SHA:0:7} 构建。
 
           - **预览版不签名**，只有 main 上发布的正式版才签名和公证。Windows 安装时 SmartScreen 会提示未知发布者，选择「更多信息 → 仍要运行」。
           - **macOS 只能查看界面，不能连接**：系统扩展需要 Developer ID 签名和公证才能激活。
+          - **Linux**（x64：Ubuntu 22.04、Debian 12、Fedora 41 及更新；arm64：Ubuntu 24.04、Debian 13、Fedora 41 及更新）：\`sudo apt install ./OpenWeir-$VERSION-linux-x64-unsigned.deb\` 或 \`sudo dnf install ./OpenWeir-$VERSION-linux-x64-unsigned.rpm\`（arm64 同理）。安装包没有签名，安装前先用 \`SHA256SUMS\` 核对。已装的是同一版本号的预览版时，用 \`sudo apt install --reinstall ./…\` 或 \`sudo dnf reinstall ./…\`。GNOME 没有 AppIndicator 扩展时没有托盘图标，关闭窗口即退出 OpenWeir。
           - 预览版不会通过应用内更新推送；正式版发布后请改用正式版。
           - 用 \`SHA256SUMS\` 核对下载的文件。
           EOF
@@ -100,4 +153,15 @@ jobs:
             --jq '[.[] | select(.isPrerelease and (.tagName | test("^v.+-preview\\.[0-9]+$")))] | sort_by(.createdAt) | reverse | .[1:] | .[].tagName' |
           while read -r tag; do
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          done
+
+      # develop's CI runs cancelled by a newer push only clutter the Actions list. Only those:
+      # a cancelled run of another branch or workflow may be one someone wants to look at.
+      - name: Delete cancelled runs
+        if: always()
+        run: |
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch develop --status cancelled \
+            --limit 100 --json databaseId --jq '.[].databaseId' |
+          while read -r id; do
+            gh run delete "$id" --repo "$GITHUB_REPOSITORY" || true
           done
