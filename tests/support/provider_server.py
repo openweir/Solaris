@@ -6,10 +6,10 @@ devices); the signed-in config and the token link. The app reads no wallet, plan
 so it serves none.
 
 Switches change what it answers: ``access`` (link, both, app), a subscription's fields,
-``scenes`` (captcha), ``revoke`` (401 for every token), ``fail`` and ``redirect`` (any status,
-code, Retry-After or Location, once or more). It records every request with its headers, so
-tests can check the User-Agent, Accept-Language and where the bearer token went. The tests
-never reach a real provider."""
+``scenes`` (captcha) and ``exempt_clients``, ``revoke`` (401 for every token), ``fail`` and
+``redirect`` (any status, code, Retry-After or Location, once or more). It records every
+request with its headers, so tests can check the User-Agent, Accept-Language, the client's name
+and where the bearer token went. The tests never reach a real provider."""
 
 from __future__ import annotations
 
@@ -143,6 +143,8 @@ class FakeProvider:
             {"id": "2fa", "type": "two_factor", "name": "两步验证", "category": "security"},
         ]
         self.scenes: list[str] = []  # captcha scenes: sign_in, send_code
+        # api-edge lets its own clients sign in past the sign_in scene; an older one does not.
+        self.exempt_clients = True
         self.access = "both"  # proxy.subscriptionAccess: link, both, app
         self.require_email_verification = False
         self.header_token = True  # answer set-auth-token (else only the body's token)
@@ -416,8 +418,16 @@ class FakeProvider:
 
     # -- Better Auth -------------------------------------------------------------------------
     def _guard(self, request: Recorded, scene: str) -> None:
-        """Better Auth's captcha plugin, then its origin check of cookie-bearing requests."""
-        if scene in self.scenes and not request.header("x-captcha-response"):
+        """Better Auth's captcha plugin, which api-edge skips at sign-in for a request naming an
+        OpenWeir client without fetch metadata, then its origin check of cookie-bearing
+        requests."""
+        own_client = (
+            self.exempt_clients
+            and scene == "sign_in"
+            and bool(request.header("x-openweir-client"))
+            and not request.header("sec-fetch-site")
+        )
+        if scene in self.scenes and not own_client and not request.header("x-captcha-response"):
             raise _RefusalError(_error(400, "MISSING_RESPONSE", "Missing CAPTCHA response"))
         if request.header("cookie") and request.header("origin") != self.base:
             raise _RefusalError(_error(403, "INVALID_ORIGIN", "Invalid origin"))

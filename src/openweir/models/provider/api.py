@@ -80,6 +80,16 @@ _PLATFORM = {"win32": "Windows", "darwin": "macOS"}.get(sys.platform, "Linux")
 # API calls; configs and links send CONFIG_USER_AGENT (D48), so the provider serves its
 # OpenWeir template.
 USER_AGENT = f"{DISPLAY_NAME}/{__version__} ({_PLATFORM})"
+
+
+def client_name(platform: str = sys.platform) -> str:
+    """The X-OpenWeir-Client value of this platform: api-edge asks OpenWeir's own clients for no
+    sign_in captcha (types.CAPTCHA_SIGN_IN), as the router's ``openwrt``."""
+    return {"win32": "windows", "darwin": "macos"}.get(platform, "linux")
+
+
+CLIENT = client_name()
+
 # The UI language (i18n.current_language) as the API's locales.
 ACCEPT_LANGUAGE = {"zh": "zh-CN", "en": "en-US"}
 # Hosts an origin may reach over plain http, for development and tests.
@@ -713,12 +723,15 @@ class HttpProviderApi:
         token: str | None = None,
         cookies: tuple[tuple[str, str], ...] = (),
         origin_header: str | None = None,
+        client: bool = False,
         limit: int = MAX_JSON_BYTES,
     ) -> _Response:
         headers = [
             ("User-Agent", user_agent),
             ("Accept-Language", ACCEPT_LANGUAGE.get(self._language(), "zh-CN")),
         ]
+        if client:
+            headers.append(("X-OpenWeir-Client", CLIENT))
         if accept:
             headers.append(("Accept", accept))
         data = None
@@ -756,11 +769,11 @@ class HttpProviderApi:
         path: str,
         **options: Any,
     ) -> _Response:
-        """A call to ``origin`` + ``path``; a POST to /api/auth/* also sends Origin."""
+        """A call to ``origin`` + ``path``, as CLIENT; a POST to /api/auth/* also sends Origin."""
         base = _checked_origin(origin)
         if method == "POST" and path.startswith(_AUTH):
             options["origin_header"] = base
-        return await self._request(method, base + path, **options)
+        return await self._request(method, base + path, client=True, **options)
 
     # -- probing -----------------------------------------------------------------------------
     async def site(self, origin: str) -> Site:

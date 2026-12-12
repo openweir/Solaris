@@ -45,7 +45,7 @@ v1 只做原生登录（D56）：
 
 | 方式 | 可用的条件 | 请求 |
 | --- | --- | --- |
-| 邮箱或用户名加密码 | 启用 `email_password`（或 `username`），`scenes` 不含 `sign_in` | 账号含 "@" 时 `POST /api/auth/sign-in/email {email, password}`，否则 `POST /api/auth/sign-in/username {username, password}` |
+| 邮箱或用户名加密码 | 启用 `email_password`（或 `username`）；`scenes` 含 `sign_in` 时也可用（见下） | 账号含 "@" 时 `POST /api/auth/sign-in/email {email, password}`，否则 `POST /api/auth/sign-in/username {username, password}` |
 | 邮箱验证码 | 启用 `email_otp`，`scenes` 不含 `send_code` | `POST /api/auth/email-otp/send-verification-otp {email, type: "sign-in"}`，再 `POST /api/auth/sign-in/email-otp {email, otp}` |
 | 两步验证 | 上面的回答是 `{twoFactorRedirect: true, twoFactorMethods}` | `POST /api/auth/two-factor/verify-totp {code}`，带回上一步设下的 cookie |
 
@@ -58,11 +58,14 @@ v1 只做原生登录（D56）：
   `TwoFactorChallenge.cookies` 里：每次登录一份，不和其他请求共用，不落盘。验证时带回去，并带
   `Origin: <origin>`，Better Auth 会检查带 cookie 的请求的来源。v1 只验证身份验证器的代码（`totp`）；超过 10 分钟报
   `provider_two_factor_expired`，回到第一步。
-- **登录不了时**：人机验证要在网页里完成，应用做不到。`scenes` 含 `sign_in` 时密码登录不可用，含 `send_code` 时邮箱
-  验证码不可用；两种都不可用时报 `provider_captcha_required`。服务商只提供 v1 不支持的方式时报
-  `provider_sign_in_unsupported`。两者的文字都说明原因并指向「从链接导入」：在用户中心复制订阅链接，用链接导入。
-  人机验证也可能在请求时才出现（400 `MISSING_RESPONSE` 或 403 `VERIFICATION_FAILED`），同样报
-  `provider_captcha_required`。
+- **人机验证**：应用像路由器插件（`X-OpenWeir-Client: openwrt`）一样，以 OpenWeir 自己的客户端发每个请求（3.2 节）。
+  api-edge 对带 `X-OpenWeir-Client`、不带 `Sec-Fetch-Site` 的密码登录（`sign_in` 场景的接口）不要人机验证；浏览器总会
+  带 `Sec-Fetch-Site`，用户中心转发浏览器的请求时也去掉这个头，所以网页冒充不了。发送验证码不在豁免之内：`scenes` 含
+  `send_code` 时邮箱验证码不可用。
+- **登录不了时**：服务商只提供邮箱验证码、又要求 `send_code` 的人机验证时，报 `provider_captcha_required`；只提供 v1
+  不支持的方式时报 `provider_sign_in_unsupported`。两者的文字都说明原因并指向「从链接导入」：在用户中心复制订阅链接，
+  用链接导入。登录请求仍被拒为 400 `MISSING_RESPONSE` 或 403 `VERIFICATION_FAILED` 时（如服务商的 api-edge 还没有这项
+  豁免），同样报 `provider_captcha_required`。
 - 服务商按 User-Agent 和 IP 给每次新的登录发一封提醒邮件，这是预期的。
 
 ### 3.2 请求的约定
@@ -70,6 +73,8 @@ v1 只做原生登录（D56）：
 `ProviderApi`（`models/provider/api.py`）的每个请求：
 
 - 在常驻的 daemon 工作线程上发出（`host/workers.py`），跟随系统代理，超时 30 秒；
+- `X-OpenWeir-Client: macos`、`windows` 或 `linux`，按运行的系统（`api.CLIENT`），发给服务商 origin 的每个请求都带，按
+  `link` 下载时不带；从不带 `Sec-Fetch-Site`（3.1 节）；
 - `User-Agent: OpenWeir/<版本> (Windows|macOS|Linux)`；下载配置（5.4 节）用订阅下载的
   `OpenWeir/<版本> (Windows|macOS|Linux) clash.meta`（D48）。api-edge 按 `^openweir(/|$)` 不分大小写匹配
   User-Agent，优先级 11，高于 Clash 的 10，所以三个系统都拿到 OpenWeir 模板（preset-openweir）。服务商的管理员可以停用
@@ -440,7 +445,7 @@ v1 只做原生登录（D56）：
 - **发给服务商的**（都由界面进程以当前用户身份发出，跟随系统代理，3.2 节）：
   - 登录时：探测的三个公开接口（2 节），账号和密码、邮箱验证码或两步验证码；
   - 每个请求：IP、User-Agent `OpenWeir/<版本> (<系统>)`（下载配置时另加 `clash.meta`）、按界面语言的
-    `Accept-Language`，登录后的请求带令牌；
+    `Accept-Language`、`X-OpenWeir-Client`（`macos`、`windows` 或 `linux`），登录后的请求带令牌；
   - 订阅列表（同步）和每份订阅的账单与配置（更新配置时，5.4 节）；按 `link` 下载时请求的是账单给的链接，不带令牌；
   - 自动续费：只在拨动开关时；
   - 时机（5.3 节）：启动后 5 秒，运行中每 30 分钟，显示订阅页或账号页时（距上次超过 60 秒），从用户中心回到应用时
@@ -513,8 +518,9 @@ v1 只做原生登录（D56）：
 - **假的服务商** `tests/support/provider_server.py`：127.0.0.1 上的 `ThreadingHTTPServer`，与 `tests/support/google.py`
   相同。提供 site、auth-settings/providers、captcha；邮箱和用户名登录、两步验证的 cookie 和 verify-totp、邮箱验证码、
   sign-out；me；账单的订阅列表、详情、PATCH；`/proxy/subscriptions/{id}/config`；令牌链接（钱包、套餐和订单不提供）。可以
-  切换接入方式、状态和 `usable`、401、各种 403、429、5xx 和重定向；记下每个请求，用来断言 User-Agent、
-  Accept-Language，以及令牌只发给 origin、不跟着重定向、不随链接下载发出。
+  切换接入方式、状态和 `usable`、人机验证的场景和是否豁免 OpenWeir 的客户端、401、各种 403、429、5xx 和重定向；记下
+  每个请求，用来断言 User-Agent、Accept-Language、`X-OpenWeir-Client`，以及令牌只发给 origin、不跟着重定向、不随链接
+  下载发出。
 - **单元测试**：HTTP 客户端、同步、配置库、数据库从 3 升到 4、存储、凭据、备份（v2 往返、v1 可读、不含机密）、深链、
   诊断的白名单；QML 在 offscreen 下测账号页、登录的各步和选择订阅、侧栏、读屏、截图。
 - **预览和截图**：`scripts/preview.py --provider` 在回环端口上起假的服务商，以示例用户登录（`tests/support/simulated.py`
@@ -532,7 +538,8 @@ v1 只做原生登录（D56）：
 
 - **到期时隧道仍开着**：续费的网页可能要经过已经失效的节点。账号页写到期并有「续费」；用户中心打不开时，用户可以先断开连接。
 - **Better Auth 的来源检查**：带 cookie 的两步验证请求要带 `Origin`，以真实的本地 api-edge 核对。
-- **要求人机验证的服务商**不能在应用里登录，只能用链接导入。
+- **要求人机验证的服务商**：密码登录靠 api-edge 对 OpenWeir 客户端的豁免；没有这项豁免的服务商、或只提供邮箱验证码又
+  要求 `send_code` 的，不能在应用里登录，只能用链接导入。
 - **渲染缓存**：服务商把配置缓存 10 分钟，续费后的配置可能晚一点才变。
 - **规则集缓存**：配置里的规则集（rule-provider）文件按 id 存在内核共用的 home 下（`rulesets/<id>.yaml`）。在两个服务商的
   配置之间换用后，mihomo 可能沿用另一个服务商同 id 的缓存文件，最长一天（`interval: 86400`）后才重新下载。

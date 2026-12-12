@@ -301,6 +301,7 @@ def test_link_import_for_a_provider_that_signs_in_on_the_web(
     qtbot: QtBot, provider: FakeProvider, loaded: Loaded
 ) -> None:
     provider.scenes = ["sign_in", "send_code"]
+    provider.methods = [m for m in provider.methods if m["type"] == "email_otp"]
     vm = loaded.view_models.provider_sign_in
     to_sign_in(qtbot, loaded, provider)
     qtbot.waitUntil(lambda: loaded.focused_text() == "从链接导入", timeout=WAIT)

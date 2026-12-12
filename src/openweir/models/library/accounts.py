@@ -51,11 +51,8 @@ from openweir.models.provider.sync import (
 from openweir.models.provider.types import (
     ACCESS_LINK,
     CAPTCHA_SEND_CODE,
-    CAPTCHA_SIGN_IN,
     KEEPS_CONFIG,
     METHOD_EMAIL_CODE,
-    METHOD_EMAIL_PASSWORD,
-    METHOD_USERNAME,
     PROVIDER_ACCOUNT_CONFLICT,
     PROVIDER_ACCOUNT_DISABLED,
     PROVIDER_APP_DISABLED,
@@ -381,8 +378,7 @@ class Accounts:
         options = probe.options
         if not options.password:
             raise ProviderError(
-                _unavailable(options, CAPTCHA_SIGN_IN, METHOD_EMAIL_PASSWORD, METHOD_USERNAME),
-                "the provider takes no password sign-in from the app",
+                PROVIDER_SIGN_IN_UNSUPPORTED, "the provider has no password sign-in"
             )
         identifier = identifier.strip()
         if "@" not in identifier and not options.username:
@@ -403,10 +399,7 @@ class Accounts:
     @staticmethod
     def _check_email_code(options: SignInOptions) -> None:
         if not options.email_code:
-            raise ProviderError(
-                _unavailable(options, CAPTCHA_SEND_CODE, METHOD_EMAIL_CODE),
-                "the provider takes no email code sign-in from the app",
-            )
+            raise ProviderError(_code_unavailable(options), "the app cannot send an email code")
 
     async def verify_two_factor(self, challenge: TwoFactorChallenge, code: str) -> Session:
         if TWO_FACTOR_TOTP not in challenge.methods:
@@ -744,10 +737,10 @@ def _due(run: _Run, now: float, max_age: float) -> bool:
     return now - run.tried_at >= max_age
 
 
-def _unavailable(options: SignInOptions, scene: str, *methods: str) -> str:
-    """Why a sign-in method cannot be used in the app: a captcha guards it, or the provider
-    does not offer it."""
-    if scene in options.captcha and set(methods).intersection(options.methods):
+def _code_unavailable(options: SignInOptions) -> str:
+    """Why email codes cannot be used in the app: a send_code captcha guards them, which no
+    client passes, or the provider does not offer them."""
+    if CAPTCHA_SEND_CODE in options.captcha and METHOD_EMAIL_CODE in options.methods:
         return PROVIDER_CAPTCHA_REQUIRED
     return PROVIDER_SIGN_IN_UNSUPPORTED
 

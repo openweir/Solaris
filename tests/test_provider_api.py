@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import socket
+import sys
 from collections.abc import Callable, Coroutine, Iterator
 from datetime import UTC, datetime
 from email.utils import format_datetime
@@ -161,6 +162,32 @@ def test_site_reads_the_panel_and_sends_the_app_headers(
     assert request.header("accept") == "application/json"
     assert request.header("authorization") is None
     assert request.header("cookie") is None
+    assert request.header("x-openweir-client") == api.CLIENT
+    assert request.header("sec-fetch-site") is None
+
+
+@pytest.mark.parametrize(
+    ("platform", "name"),
+    [("darwin", "macos"), ("win32", "windows"), ("linux", "linux")],
+)
+def test_the_client_header_names_the_platform(platform: str, name: str) -> None:
+    assert api.client_name(platform) == name
+
+
+def test_every_api_call_names_the_client(client: HttpProviderApi, provider: FakeProvider) -> None:
+    assert api.client_name(sys.platform) == api.CLIENT
+    run(lambda: client.site(provider.base))
+    run(lambda: client.sign_in_options(provider.base))
+    run(lambda: client.send_email_code(provider.base, EMAIL))
+    session = sign_in(client, provider)
+    run(lambda: client.subscriptions(provider.base, session.token))
+    run(lambda: client.set_auto_renew(provider.base, session.token, 7, True))
+    run(lambda: client.config(provider.base, session.token, 7))
+    run(lambda: client.sign_out(provider.base, session.token))
+    assert len({r.route for r in provider.requests}) == 9
+    for request in provider.requests:
+        assert request.header("x-openweir-client") == api.CLIENT, request.route
+        assert request.header("sec-fetch-site") is None, request.route
 
 
 def test_accept_language_follows_the_ui_language(provider: FakeProvider) -> None:
@@ -208,7 +235,9 @@ def test_sign_in_options_with_a_captcha(client: HttpProviderApi, provider: FakeP
     options = run(lambda: client.sign_in_options(provider.base))
     assert options.captcha == ("sign_in", "send_code")
     assert options.code_length == 8
-    assert options.unavailable == types.PROVIDER_CAPTCHA_REQUIRED
+    assert options.password
+    assert not options.email_code
+    assert options.unavailable == ""
 
 
 def test_sign_in_options_without_the_captcha_module(
@@ -310,8 +339,20 @@ def test_sign_in_refusals(
     assert error.message == (f"HTTP {status} {code}" if code else f"HTTP {status}")
 
 
-def test_a_captcha_on_sign_in(client: HttpProviderApi, provider: FakeProvider) -> None:
+def test_a_captcha_on_sign_in_lets_the_client_through(
+    client: HttpProviderApi, provider: FakeProvider
+) -> None:
     provider.scenes = ["sign_in"]
+    sign_in(client, provider)
+    session = run(lambda: client.sign_in_password(provider.base, USERNAME, PASSWORD))
+    assert isinstance(session, Session)
+
+
+def test_a_provider_that_asks_the_client_for_the_captcha_too(
+    client: HttpProviderApi, provider: FakeProvider
+) -> None:
+    provider.scenes = ["sign_in"]
+    provider.exempt_clients = False
     error = failure(lambda: client.sign_in_password(provider.base, EMAIL, PASSWORD))
     assert error.code == types.PROVIDER_CAPTCHA_REQUIRED
 
@@ -651,6 +692,7 @@ def test_link_download_carries_no_token(client: HttpProviderApi, provider: FakeP
     assert request.header("origin") is None
     assert request.header("accept") is None
     assert request.header("user-agent") == CONFIG_USER_AGENT
+    assert request.header("x-openweir-client") is None
 
 
 def test_link_refusals(client: HttpProviderApi, provider: FakeProvider) -> None:

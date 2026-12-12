@@ -61,8 +61,10 @@ METHOD_TWO_FACTOR = "two_factor"  # a second step after the others, never a meth
 # use them, and a provider with only those gets provider_sign_in_unsupported.
 
 # -- captcha scenes: ``scenes`` in GET /api/v1/app/captcha (empty while no captcha is enabled) -----
-CAPTCHA_SIGN_IN = "sign_in"  # guards /sign-in/email and /sign-in/username
-CAPTCHA_SEND_CODE = "send_code"  # guards /email-otp/send-verification-otp
+# guards /sign-in/email and /sign-in/username, except for OpenWeir's own clients: a request with
+# X-OpenWeir-Client and no Sec-Fetch-Site, as every request of the app is (api.CLIENT)
+CAPTCHA_SIGN_IN = "sign_in"
+CAPTCHA_SEND_CODE = "send_code"  # guards /email-otp/send-verification-otp, for every client
 
 # -- two-factor methods: ``twoFactorMethods`` of a sign-in answer with ``twoFactorRedirect`` ------
 TWO_FACTOR_TOTP = "totp"  # POST /api/auth/two-factor/verify-totp; the only one v1 verifies
@@ -117,8 +119,9 @@ PROVIDER_CODE_INVALID = "provider_code_invalid"
 PROVIDER_TWO_FACTOR_INVALID = "provider_two_factor_invalid"
 # The two-factor step outlived TWO_FACTOR_TTL_S (401 INVALID_TWO_FACTOR_COOKIE): sign in again.
 PROVIDER_TWO_FACTOR_EXPIRED = "provider_two_factor_expired"
-# The provider asks for a captcha on this sign-in (CAPTCHA_SIGN_IN, CAPTCHA_SEND_CODE, or 400
-# MISSING_RESPONSE / 403 VERIFICATION_FAILED): the text points to 从链接导入.
+# The provider asks for a captcha on every sign-in the app could make (CAPTCHA_SEND_CODE and no
+# password sign-in, or 400 MISSING_RESPONSE / 403 VERIFICATION_FAILED): the text points to
+# 从链接导入.
 PROVIDER_CAPTCHA_REQUIRED = "provider_captcha_required"
 # The provider offers no method v1 can use (only social, passkey, magic link or phone sign-in):
 # the text points to 从链接导入.
@@ -249,7 +252,8 @@ class SignInOptions:
     ``captcha``      ``scenes`` of GET /api/v1/app/captcha, such as CAPTCHA_SIGN_IN
     ``code_length``  ``options.otpLength`` of the email_otp provider (6 without one)
 
-    v1 signs in natively only (D56): no captcha, no browser."""
+    v1 signs in natively only (D56), with no browser: a password sign-in passes the sign_in
+    captcha as one of OpenWeir's clients, and sending an email code cannot pass send_code."""
 
     methods: tuple[str, ...] = ()
     captcha: tuple[str, ...] = ()
@@ -262,10 +266,8 @@ class SignInOptions:
 
     @property
     def password(self) -> bool:
-        """Email or user name with a password works natively."""
-        return (
-            METHOD_EMAIL_PASSWORD in self.methods or METHOD_USERNAME in self.methods
-        ) and CAPTCHA_SIGN_IN not in self.captcha
+        """Email or user name with a password works natively, CAPTCHA_SIGN_IN or not."""
+        return METHOD_EMAIL_PASSWORD in self.methods or METHOD_USERNAME in self.methods
 
     @property
     def email_code(self) -> bool:

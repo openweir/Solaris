@@ -151,16 +151,31 @@ def test_sign_in_options() -> None:
     assert username.password
     assert username.username
 
+    # The app passes the sign_in captcha as one of OpenWeir's clients; send_code still holds.
     guarded = SignInOptions(
         (types.METHOD_EMAIL_PASSWORD, types.METHOD_EMAIL_CODE),
         (types.CAPTCHA_SIGN_IN,),
     )
-    assert not guarded.password
+    assert guarded.password
     assert guarded.email_code
     assert guarded.unavailable == ""
 
-    captcha = dataclasses.replace(guarded, captcha=(types.CAPTCHA_SIGN_IN, types.CAPTCHA_SEND_CODE))
-    assert captcha.unavailable == types.PROVIDER_CAPTCHA_REQUIRED
+    codes = dataclasses.replace(guarded, captcha=(types.CAPTCHA_SEND_CODE,))
+    assert codes.password
+    assert not codes.email_code
+    assert codes.unavailable == ""
+
+    scenes = dataclasses.replace(guarded, captcha=(types.CAPTCHA_SIGN_IN, types.CAPTCHA_SEND_CODE))
+    assert scenes.password
+    assert not scenes.email_code
+    assert scenes.unavailable == ""
+
+    code_only = SignInOptions(
+        (types.METHOD_EMAIL_CODE,), (types.CAPTCHA_SIGN_IN, types.CAPTCHA_SEND_CODE)
+    )
+    assert not code_only.password
+    assert not code_only.email_code
+    assert code_only.unavailable == types.PROVIDER_CAPTCHA_REQUIRED
 
     social = SignInOptions(("github", "passkey", types.METHOD_TWO_FACTOR))
     assert social.unavailable == types.PROVIDER_SIGN_IN_UNSUPPORTED

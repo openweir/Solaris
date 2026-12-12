@@ -404,10 +404,39 @@ def test_signing_in_with_an_email_code(flow: Flow) -> None:
     assert flow.signed_in
 
 
+def test_a_sign_in_captcha_still_signs_in_with_a_password(flow: Flow) -> None:
+    flow.provider.scenes = ["sign_in"]
+    flow.to_sign_in()
+    assert flow.get("unavailable") == ""
+    assert [o["value"] for o in flow.get("methodOptions")] == ["password", "email_code"]
+    flow.vm.signInPassword(EMAIL, PASSWORD)
+    flow.settle()
+    assert flow.get("step") == "pick"
+    assert flow.signed_in
+
+
+def test_a_code_captcha_leaves_only_the_password(flow: Flow) -> None:
+    flow.provider.scenes = ["sign_in", "send_code"]
+    flow.to_sign_in()
+    assert flow.get("unavailable") == ""
+    assert flow.get("methodOptions") == []
+    assert flow.get("method") == "password"
+    flow.vm.setMethod("email_code")
+    assert flow.get("method") == "password"
+    flow.vm.signInPassword(EMAIL, PASSWORD)
+    flow.settle()
+    assert flow.get("step") == "pick"
+    assert flow.requests("send_code") == 0
+
+
 @pytest.mark.parametrize(
     ("scenes", "methods", "code"),
     [
-        (["sign_in", "send_code"], None, types.PROVIDER_CAPTCHA_REQUIRED),
+        (
+            ["sign_in", "send_code"],
+            [{"id": "otp", "type": "email_otp", "name": "邮箱验证码"}],
+            types.PROVIDER_CAPTCHA_REQUIRED,
+        ),
         (
             [],
             [{"id": "gh", "type": "github", "name": "GitHub"}],
@@ -434,12 +463,23 @@ def test_a_provider_that_signs_in_on_the_web_only_points_to_link_import(
     assert flow.requests("sign_in_email") == 0
 
 
-def test_a_captcha_that_shows_only_on_signing_in_points_to_link_import(flow: Flow) -> None:
-    flow.provider.fail("sign_in_email", 400, "MISSING_RESPONSE")
+@pytest.mark.parametrize("refusal", [(400, "MISSING_RESPONSE"), (403, "VERIFICATION_FAILED")])
+def test_a_captcha_that_shows_only_on_signing_in_points_to_link_import(
+    flow: Flow, refusal: tuple[int, str]
+) -> None:
+    flow.provider.fail("sign_in_email", *refusal)
     flow.sign_in()
     assert flow.get("step") == "sign_in"
     assert flow.get("unavailable") == text(types.PROVIDER_CAPTCHA_REQUIRED)
     assert flow.get("passwordError") == flow.get("error") == ""
+
+
+def test_a_provider_that_asks_the_app_for_the_captcha_points_to_link_import(flow: Flow) -> None:
+    flow.provider.scenes = ["sign_in"]
+    flow.provider.exempt_clients = False
+    flow.sign_in()
+    assert flow.get("unavailable") == text(types.PROVIDER_CAPTCHA_REQUIRED)
+    assert not flow.signed_in
 
 
 def test_a_failure_no_field_caused_shows_above_the_buttons(flow: Flow) -> None:

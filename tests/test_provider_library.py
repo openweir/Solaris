@@ -218,16 +218,23 @@ def test_signing_in_with_two_factor(scene: Scene) -> None:
     assert len(scene.provider_profiles()) == 2
 
 
+def test_a_sign_in_captcha_leaves_password_sign_in_to_the_app(scene: Scene) -> None:
+    scene.provider.scenes = [types.CAPTCHA_SIGN_IN, types.CAPTCHA_SEND_CODE]
+    signed = scene.sign_in()
+    assert signed.provider.account == EMAIL
+    assert scene.requests("sign_in_email") == 1
+
+
 def test_methods_the_app_cannot_use_are_refused_before_any_request(scene: Scene) -> None:
     scene.provider.scenes = [types.CAPTCHA_SIGN_IN]
     probe = run(lambda: scene.accounts.probe(scene.provider.base))
-    refused = failure(lambda: scene.accounts.sign_in_password(probe, EMAIL, PASSWORD))
-    assert refused.code == types.PROVIDER_CAPTCHA_REQUIRED
     run(lambda: scene.accounts.send_email_code(probe, EMAIL))  # codes are not guarded
 
     scene.provider.scenes = [types.CAPTCHA_SIGN_IN, types.CAPTCHA_SEND_CODE]
     probe = run(lambda: scene.accounts.probe(scene.provider.base))
     refused = failure(lambda: scene.accounts.send_email_code(probe, EMAIL))
+    assert refused.code == types.PROVIDER_CAPTCHA_REQUIRED
+    refused = failure(lambda: scene.accounts.sign_in_email_code(probe, EMAIL, "123456"))
     assert refused.code == types.PROVIDER_CAPTCHA_REQUIRED
 
     scene.provider.scenes = []
@@ -243,6 +250,7 @@ def test_methods_the_app_cannot_use_are_refused_before_any_request(scene: Scene)
     assert refused.code == types.PROVIDER_SIGN_IN_FAILED
     assert scene.requests("sign_in_email") == scene.requests("sign_in_username") == 0
     assert scene.requests("send_code") == 1
+    assert scene.requests("sign_in_code") == 0
 
 
 def test_a_sign_in_whose_billing_fails_stores_nothing(scene: Scene) -> None:
