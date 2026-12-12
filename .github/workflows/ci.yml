@@ -1104,9 +1104,17 @@ jobs:
 
   # Publishing runs as part of this workflow, so it uses this commit's workflow files and the
   # installers this run built (a workflow_run trigger would run the default branch's copy).
+  # These jobs ask result, not the implied success(): that also needs every job before result,
+  # and ci_changes.py skips the checks a change does not touch, so it would hold back nearly
+  # every run. A run that builds no installer (documentation only) publishes nothing.
   preview:
     name: Publish preview
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    if: >-
+      ${{ !cancelled() && needs.result.result == 'success'
+      && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+      && contains(fromJSON(needs.changes.outputs.jobs), 'apple')
+      && contains(fromJSON(needs.changes.outputs.jobs), 'windows-installer')
+      && contains(fromJSON(needs.changes.outputs.jobs), 'linux-package') }}
     needs: [changes, result]
     permissions:
       contents: write
@@ -1117,7 +1125,10 @@ jobs:
 
   release:
     name: Publish release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && needs.result.result == 'success'
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.changes.outputs.jobs != '[]' }}
     needs: [changes, result]
     permissions:
       contents: write
@@ -1129,7 +1140,9 @@ jobs:
 
   remove-previews:
     name: Remove released previews
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && needs.result.result == 'success'
+      && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: [result]
     permissions:
       contents: write

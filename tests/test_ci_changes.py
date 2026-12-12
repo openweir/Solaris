@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -375,6 +376,95 @@ def test_actual_summary_step_rejects_missing_and_failed_checks(
         check=False,
     )
     assert (result.returncode == 0) is success, result.stdout + result.stderr
+
+
+_CONDITION_TOKEN = re.compile(
+    r"\s*(?:(?P<string>'[^']*')|(?P<op>&&|\|\||==|!=|!|\(|\)|,)|(?P<name>[A-Za-z_][\w.-]*))"
+)
+
+
+def condition_holds(expression: str, context: dict[str, str], *, cancelled: bool = False) -> bool:
+    """A job's ``if`` as GitHub evaluates it, for the operators and functions the publishing
+    jobs use; a name the context lacks fails. Without a status function GitHub adds
+    success(), which the publishing jobs must not rely on, so that fails too."""
+    text = expression.strip().removeprefix("${{").removesuffix("}}")
+    tokens = []
+    position = 0
+    while position < len(text.rstrip()):
+        match = _CONDITION_TOKEN.match(text, position)
+        assert match is not None, text[position:]
+        tokens.append(match)
+        position = match.end()
+    functions = {
+        "cancelled": "_cancelled",
+        "contains": "_contains",
+        "fromJSON": "_from_json",
+    }
+    python: list[str] = []
+    operators = {"&&": " and ", "||": " or ", "!": " not "}
+    for index, token in enumerate(tokens):
+        if (string := token["string"]) is not None:
+            python.append(repr(string[1:-1]))
+        elif (op := token["op"]) is not None:
+            python.append(operators.get(op) or op)
+        elif index + 1 < len(tokens) and tokens[index + 1]["op"] == "(":
+            python.append(functions[token["name"]])
+        else:
+            python.append(repr(context[token["name"]]))
+    assert "_cancelled" in python, "the implied success() would also need every skipped check"
+    scope = {
+        "_cancelled": lambda: cancelled,
+        "_contains": lambda items, item: item in items,
+        "_from_json": json.loads,
+    }
+    return bool(eval("".join(python), {"__builtins__": {}}, scope))
+
+
+# The develop push of 2026-12-11 (4123a16), which published no preview: no Go code changed, so
+# go and tun were skipped.
+WITHOUT_GO = sorted(ci.JOBS - {"go", "tun"})
+
+
+@pytest.mark.parametrize(
+    ("job", "event", "ref", "selected", "result", "cancelled", "runs"),
+    [
+        ("preview", "push", "refs/heads/develop", WITHOUT_GO, "success", False, True),
+        ("preview", "push", "refs/heads/develop", sorted(ci.JOBS), "success", False, True),
+        ("preview", "push", "refs/heads/develop", [], "success", False, False),
+        ("preview", "push", "refs/heads/develop", ["python"], "success", False, False),
+        ("preview", "push", "refs/heads/develop", WITHOUT_GO, "failure", False, False),
+        ("preview", "push", "refs/heads/develop", WITHOUT_GO, "success", True, False),
+        ("preview", "pull_request", "refs/heads/develop", WITHOUT_GO, "success", False, False),
+        ("preview", "push", "refs/heads/main", WITHOUT_GO, "success", False, False),
+        ("release", "push", "refs/heads/main", ["python"], "success", False, True),
+        ("release", "push", "refs/heads/main", WITHOUT_GO, "success", False, True),
+        ("release", "push", "refs/heads/main", [], "success", False, False),
+        ("release", "push", "refs/heads/main", WITHOUT_GO, "failure", False, False),
+        ("release", "push", "refs/heads/main", WITHOUT_GO, "success", True, False),
+        ("release", "push", "refs/heads/develop", WITHOUT_GO, "success", False, False),
+        ("remove-previews", "push", "refs/heads/main", [], "success", False, True),
+        ("remove-previews", "push", "refs/heads/main", WITHOUT_GO, "failure", False, False),
+        ("remove-previews", "push", "refs/heads/develop", WITHOUT_GO, "success", False, False),
+    ],
+)
+def test_publishing_follows_the_result_not_the_skipped_checks(
+    job: str,
+    event: str,
+    ref: str,
+    selected: list[str],
+    result: str,
+    cancelled: bool,
+    runs: bool,
+) -> None:
+    jobs = workflow()["jobs"]
+    assert jobs[job]["needs"][-1] == "result"
+    context = {
+        "github.event_name": event,
+        "github.ref": ref,
+        "needs.result.result": result,
+        "needs.changes.outputs.jobs": json.dumps(selected, separators=(",", ":")),
+    }
+    assert condition_holds(jobs[job]["if"], context, cancelled=cancelled) is runs
 
 
 def test_bootstrap_needs_no_project_packages_and_emits_valid_outputs(tmp_path: Path) -> None:

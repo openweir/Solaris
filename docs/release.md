@@ -42,7 +42,10 @@ arm64 的安装包暂时只在预览版里；在 Release 带上它们之前，Li
 ### 1.1 发布工作流
 
 不用手动打标签，也不用单独触发：推送到 `main` 后，CI（`ci.yml`）全部检查通过，最后的 `release` job 调用
-`.github/workflows/release.yml`（`workflow_call`，所以跑的是这个提交里的工作流文件）。版本只算一次：CI 的 `changes` job
+`.github/workflows/release.yml`（`workflow_call`，所以跑的是这个提交里的工作流文件）；只改了文档、CI 没有选中任何检查
+时不调用。发布的三个 job（`preview`、`release`、`remove-previews`）按 `result` 的结论运行（`!cancelled() &&
+needs.result.result == 'success'`），不用默认的 `success()`：后者要求 `result` 之前的每个 job 都成功，而
+`scripts/ci_changes.py` 有意跳过改动没碰到的检查，那样几乎每次都不发布。版本只算一次：CI 的 `changes` job
 （完整历史）运行 `scripts/next_version.py`，把结果作为输入 `version` 交给 `release.yml`（和 `prerelease.yml`），CI 自己
 构建安装包的 job 也用它；各构建 job 用 `next_version.py --set` 把它写进 `pyproject.toml`，不再各自读 git。
 `release.yml` 先由 **qualify** job 核对这个版本：这个提交已不是 `main` 的最新提交、这个版本已经发布过，就什么也不做；
@@ -105,7 +108,8 @@ GitHub 把正文里的换行原样显示，所以模板的段落不折行；除 
 - 只保留最新的一个预览版：发布新的之后，之前的连同 tag 一起删除。所以预览版总是各平台齐全（macOS、两种 Windows、
   两种架构的 Linux `.deb` 和 `.rpm`）：推送到 develop 时，只要构建一个平台的安装包就构建全部（`scripts/ci_changes.py`，
   例如只改了 macOS 的代码也构建 Windows 和 Linux 的）；万一缺了哪个，这次不发布，之前的预览版保留。只改文档、CI 没有
-  构建安装包时不发布。CI 的安装包 artifact 保留 7 天，重跑预览发布的 job 时还取得到。
+  构建安装包时不发布：`preview` job 只在这次 CI 选中了 `apple`、`windows-installer` 和 `linux-package` 时运行。CI 的
+  安装包 artifact 保留 7 天，重跑预览发布的 job 时还取得到。
 - 较新的提交会取消还在进行的 CI 和预览发布（main 的 CI 除外），每次发布预览版后删除 develop 上已取消的 CI 运行记录（只删
   `ci.yml` 在 develop 上的，别的分支和工作流的不动）。
 - 正式版发布后，`remove-previews.yml` 删除同一版本的全部预览版及其 tag；`main` 的 CI 最后也调用它补删遗漏的。
