@@ -13,12 +13,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import SIGNAL, QCoreApplication, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import SIGNAL, QCoreApplication, QRect, Qt
+from PySide6.QtGui import QGuiApplication, QImageReader
 from PySide6.QtQuick import QQuickWindow
 from pytestqt.qtbot import QtBot
 
-from openweir.desktop import memory, session
+from openweir.desktop import memory, session, tray
 from openweir.desktop.dock import ACCESSORY, QT_NO_FOREGROUND_ENV, REGULAR, open_in_menu_bar
 from openweir.desktop.instance import (
     CONNECT_TIMEOUT_MS,
@@ -45,7 +45,7 @@ from openweir.desktop.login import (
     task_xml,
 )
 from openweir.desktop.objc import ObjC
-from openweir.desktop.tray import TRAY_DIR, tray_icon, tray_supported
+from openweir.desktop.tray import TRAY_DIR, TRAY_SIZES, tray_icon, tray_supported
 from openweir.host.base import HostError, HostStatus
 from openweir.host.service import ServiceHost
 from openweir.host.transport import Opener
@@ -318,15 +318,91 @@ def test_tray_icons() -> None:
     assert tray_supported("cocoa")
     assert tray_supported("windows")
     assert not tray_supported("offscreen")
-    assert tray_icon(template=True, light_taskbar=False, connected=True) == (
-        TRAY_DIR / "tray-template-on.svg"
+    for slot in (16, 22, 48):
+        assert tray_icon(template=True, light_taskbar=False, connected=True, slot=slot) == (
+            TRAY_DIR / "tray-template-on.svg"
+        )
+    # Each slot takes the smallest icon that fills it, which Qt scales down; never one to blow up.
+    for slot, size in ((16, 16), (20, 20), (22, 24), (24, 24), (28, 32), (32, 32), (40, 48)):
+        icon = tray_icon(template=False, light_taskbar=True, connected=False, slot=slot)
+        assert icon.name == f"tray-light-taskbar-off-{size}.svg"
+    assert tray_icon(template=False, light_taskbar=False, connected=True, slot=64).name == (
+        "tray-dark-taskbar-on-48.svg"
     )
-    assert tray_icon(template=False, light_taskbar=True, connected=False).name == (
-        "tray-light-taskbar-off.svg"
+    assert tray_icon(template=False, light_taskbar=False, connected=True).name == (
+        "tray-dark-taskbar-on-48.svg"  # Linux panels
     )
-    for name in ("template", "light-taskbar", "dark-taskbar"):
-        for state in ("on", "off"):
-            assert (TRAY_DIR / f"tray-{name}-{state}.svg").is_file()
+    names = {"tray-template-on.svg", "tray-template-off.svg"} | {
+        f"tray-{name}-{state}-{size}.svg"
+        for name in ("light-taskbar", "dark-taskbar")
+        for state in ("on", "off")
+        for size in TRAY_SIZES
+    }
+    assert {path.name for path in TRAY_DIR.glob("*.svg")} == names
+
+
+def _drawn(path: Path, opacity: float) -> tuple[int, QRect, float]:
+    """The icon as Qt.labs.platform loads it, at the SVG's own size: its side, the box of
+    pixels the mark covers at least half, and the most opaque pixel's alpha."""
+    image = QImageReader(str(path)).read()
+    assert not image.isNull(), path
+    covered = [
+        (x, y)
+        for y in range(image.height())
+        for x in range(image.width())
+        if image.pixelColor(x, y).alphaF() >= 0.5 * opacity
+    ]
+    xs, ys = [x for x, _ in covered], [y for _, y in covered]
+    box = QRect(min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
+    alpha = max(image.pixelColor(x, y).alphaF() for x, y in covered)
+    assert image.width() == image.height()
+    return image.width(), box, alpha
+
+
+@pytest.mark.parametrize(
+    ("name", "side", "margin"),
+    [
+        ("tray-template-{}.svg", 36, 2),  # 18 pt of the 22 pt menu bar at 2x, a 16 pt mark
+        *((f"tray-light-taskbar-{{}}-{size}.svg", size, 1) for size in (16, 20, 24, 32)),
+        *((f"tray-dark-taskbar-{{}}-{size}.svg", size, 1) for size in (16, 20, 24, 32)),
+        ("tray-light-taskbar-{}-48.svg", 48, 2),  # 24 px with 1 px at 2x
+        ("tray-dark-taskbar-{}-48.svg", 48, 2),
+    ],
+)
+def test_the_mark_fills_the_tray_icon_but_its_margin(
+    qapp: QCoreApplication, name: str, side: int, margin: int
+) -> None:
+    for state, opacity in (("on", 1.0), ("off", 0.45)):
+        size, box, alpha = _drawn(TRAY_DIR / name.format(state), opacity)
+        assert size == side
+        assert box == QRect(margin, margin, side - 2 * margin, side - 2 * margin)
+        assert alpha == pytest.approx(opacity, abs=0.01)
+
+
+def test_the_tray_icon_follows_the_windows_scale(
+    qapp: QCoreApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slot = [16]
+    monkeypatch.setattr(desktop_view_model, "tray_slot", lambda: slot[0])
+    monkeypatch.setattr(desktop_view_model, "taskbar_is_light", lambda: True)
+    settings = DatabaseSettingsStore(open_database(tmp_path))
+    desktop = DesktopViewModel(settings, tray_available=True, platform="win32")
+    changes: list[bool] = []
+    desktop.trayIconChanged.connect(lambda: changes.append(True))
+    assert desktop.property("trayIconOn").endswith("tray-light-taskbar-on-16.svg")
+    desktop.refreshTaskbar()
+    assert changes == []
+    slot[0] = 24  # 150%
+    desktop.refreshTaskbar()
+    assert changes == [True]
+    assert desktop.property("trayIconOff").endswith("tray-light-taskbar-off-24.svg")
+
+
+def test_the_tray_slot_is_windows_small_icon_size() -> None:
+    if sys.platform == "win32":
+        assert tray.tray_slot() == ctypes.WinDLL("user32").GetSystemMetrics(tray.SM_CXSMICON)
+    else:
+        assert tray.tray_slot() == tray.PANEL_SIZE
 
 
 @pytest.mark.parametrize(
@@ -342,7 +418,7 @@ def test_closing_the_window(
     assert desktop.property("hideOnClose") is hides
     assert desktop.property("startHidden") is tray  # only into a tray that exists
     assert desktop.property("showOnTrayClick")
-    assert desktop.property("trayIconOn").endswith("-taskbar-on.svg")
+    assert "-taskbar-on-" in desktop.property("trayIconOn")
     mac = DesktopViewModel(settings, tray_available=tray, platform="darwin")
     assert mac.property("trayIconMask")
     assert not mac.property("showOnTrayClick")

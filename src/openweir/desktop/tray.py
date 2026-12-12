@@ -7,6 +7,12 @@ Linux shows it as it is too, on a panel whose colour nothing reports: GNOME's to
 in both styles, and other desktops' panels follow the system's light or dark style, which the
 desktop portal reports. A disconnected tunnel dims the glyph.
 
+Qt loads the icon at its SVG's size and only ever scales it down to the slot, so the files come
+in the sizes each system draws (scripts/gen_icons.py), the mark filling all but a margin:
+macOS's menu bar draws up to 18 pt of its 22, 36 px at 2x, with a 16 pt mark; Windows asks for
+its small icon size, 16 px at 100% and 20, 24 or 32 px as it scales, with a 1 px margin; Linux
+panels take 22 or 24 px, or twice that, from 48 px and the 22 px Qt makes of it.
+
 On Linux Qt shows the icon as a StatusNotifierItem over D-Bus, which only works while a panel
 hosts such items (D65): KDE's does, GNOME's only with the AppIndicator extension. Qt asks the
 StatusNotifierWatcher for a host as it makes the icon; ``status_notifier_host`` asks the same
@@ -31,6 +37,10 @@ TRAY_PLATFORMS = ("cocoa", "windows")
 # Linux's desktop platforms: Qt's tray there is a StatusNotifierItem, with no Qt Widgets.
 STATUS_NOTIFIER_PLATFORMS = ("xcb", "wayland", "wayland-egl")
 _PERSONALIZE_KEY = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+# The sizes of the one-colour icons, and the one for Linux panels.
+TRAY_SIZES = (16, 20, 24, 32, 48)
+PANEL_SIZE = 48
+SM_CXSMICON = 49
 
 WATCHER = "org.kde.StatusNotifierWatcher"
 WATCHER_PATH = "/StatusNotifierWatcher"
@@ -169,6 +179,28 @@ def taskbar_is_light() -> bool:
     return bool(value)
 
 
-def tray_icon(*, template: bool, light_taskbar: bool, connected: bool) -> Path:
-    variant = "template" if template else "light-taskbar" if light_taskbar else "dark-taskbar"
-    return TRAY_DIR / f"tray-{variant}-{'on' if connected else 'off'}.svg"
+def tray_slot() -> int:
+    """The pixels of the tray's icon slot: on Windows the small icon size Qt asks for
+    (SM_CXSMICON), which follows the display scale; PANEL_SIZE elsewhere."""
+    if sys.platform != "win32":
+        return PANEL_SIZE
+    import ctypes
+
+    try:
+        size = ctypes.WinDLL("user32").GetSystemMetrics(SM_CXSMICON)
+    except AttributeError, OSError:
+        return TRAY_SIZES[0]
+    return size if size > 0 else TRAY_SIZES[0]
+
+
+def tray_icon(
+    *, template: bool, light_taskbar: bool, connected: bool, slot: int = PANEL_SIZE
+) -> Path:
+    """The icon for a ``slot`` px square: the smallest of TRAY_SIZES that fills it, which Qt
+    scales down to it, else the largest. The menu bar's template has one size."""
+    state = "on" if connected else "off"
+    if template:
+        return TRAY_DIR / f"tray-template-{state}.svg"
+    variant = "light-taskbar" if light_taskbar else "dark-taskbar"
+    size = next((size for size in TRAY_SIZES if size >= slot), TRAY_SIZES[-1])
+    return TRAY_DIR / f"tray-{variant}-{state}-{size}.svg"

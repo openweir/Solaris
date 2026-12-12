@@ -597,7 +597,11 @@ UI 只保存和传递覆写原文，解析与合并在内核里做；模拟宿�
   GNOME 装上 AppIndicator 扩展后可用」。
   - 菜单：连接状态（不可点）、连接或断开、出站模式子菜单、打开主窗口、「退出 OpenWeir」（退出前断开期间不可点）。
     这是系统原生菜单，外观跟随平台，不按 DESIGN.md 的窗口内菜单绘制。
-  - 图标在 `ui/tray/`，是侧栏标记的线条图形，未连接时调成 45% 不透明度。macOS 用模板图（只看 alpha，由菜单栏
+  - 图标在 `ui/tray/`，是单色的实心标记，未连接时调成 45% 不透明度。`Qt.labs.platform` 按 SVG 自身的尺寸载入一张图，
+    各平台只把它缩小、不放大：macOS 最多画 18pt（2 倍屏上 36px），Windows 要系统的小图标尺寸 `SM_CXSMICON`（100% 时
+    16px），Linux 的 StatusNotifierItem 发出载入的尺寸和 Qt 缩出的 22px，由面板挑。所以每个尺寸各有一份
+    （`desktop/tray.py`、DESIGN.md「托盘图标」）：菜单栏用 36px 的模板图，图形 32px；Windows 取 16、20、24、32、48px
+    里不小于 `SM_CXSMICON` 的最小一份，图形四周留 1px，随任务栏深浅的轮询一起重读；Linux 用 48px，四周留 2px。macOS 用模板图（只看 alpha，由菜单栏
     着色）；Windows 按任务栏主题（注册表 `SystemUsesLightTheme`，Qt 报告的是应用主题，不是任务栏的）选深色或
     白色图形，每 10 秒和系统配色变化时重读。Linux 的面板颜色读不到：GNOME 的顶栏两种外观下都是深色，用白色图形；
     其他桌面按桌面门户的 `color-scheme` 选（DESIGN.md「托盘图标」）。

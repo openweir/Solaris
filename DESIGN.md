@@ -938,7 +938,7 @@ OpenWeir 是 macOS、Windows 与 Linux 上的 mihomo 图形客户端，界面用
   - 页面项 `rail-item`：62px 宽，上面是 19px 图标，下面 4px 处是 `label-xs` 标签，10px 圆角。默认没有底色，图标和标签 `text-secondary`；悬停底色 `sidebar-hover`、文字 `text`；当前项底色 `sidebar-current`、文字 `text`、图标 `accent`。
   - 侧栏顶部是标题带的一部分，能拖动窗口；macOS 的红绿灯在它上面。macOS 和 Linux 的侧栏顶部是 OpenWeir 标记：不垫方块，按图形本身算 `rail-mark` 36px，`text` 色，居中，和第一个页面相隔 12px；它只是标识，不能点，不进读屏。Windows 的标记在标题行里。服务的状态和版本在设置页「关于」里，侧栏不显示。
 - **托盘图标**：
-  - 图形是单色的 OpenWeir 标记（实心，没有细线，在 16–22px 的托盘尺寸下仍清楚）；导出为 32px 的 SVG，放在 `ui/tray/`，由 `scripts/gen_icons.py` 生成。
+  - 图形是单色的 OpenWeir 标记（实心，没有细线，在 16–22px 的托盘尺寸下仍清楚），像原生应用的图标一样填满托盘的格子：macOS 菜单栏 22pt 高，图形 16pt（模板图 18pt，四周各留 1pt）；Windows 通知区域的格子 100% 时 16px，缩放后 20、24、32px，图形填满格子、四周各留 1px；Linux 面板 22 或 24px，同样留 1px。每个尺寸各导出一份 SVG（Linux 用 48px，即 2 倍的 24px），放在 `ui/tray/`，由 `scripts/gen_icons.py` 生成。
   - macOS 用模板图（黑色加不透明度），由系统按菜单栏外观着色。Windows 按任务栏的深浅各备一套：浅色任务栏用 `#0E0E0E`，深色任务栏用 `#EDEDED`（品牌规则的单色取值）。任务栏的深浅取系统的「默认 Windows 模式」，不取应用的外观，应用固定为深色时托盘图标也不跟着变。
     Linux 的面板取不到颜色：GNOME 的顶栏深浅两种外观下都是深色，用 `#EDEDED`；其他桌面按系统的外观（桌面门户的 `color-scheme`）选，系统偏好浅色时用 `#0E0E0E`，否则用 `#EDEDED`，同样不取应用的外观。
   - Linux 上只有桌面提供 StatusNotifier 托盘（KDE，装了 AppIndicator 扩展的 GNOME 等）时才有托盘图标；没有时关闭窗口就退出 OpenWeir（先断开连接），设置里「留在托盘」不可选。

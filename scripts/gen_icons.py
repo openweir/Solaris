@@ -4,7 +4,7 @@
 
 Writes the app icons (src/openweir/ui/brand/*.svg, package/icons/openweir.ico,
 package/icons/openweir.icns and the Linux packages' hicolor theme icons in package/icons/hicolor/)
-and the six tray SVGs in src/openweir/ui/tray/, all from the
+and the tray SVGs in src/openweir/ui/tray/, all from the
 OpenWeir mark (assets/openweir.svg) and the design repository's brand colours.
 Everything is committed, so a build needs no renderer; run this after changing the
 geometry, and check the result by eye.
@@ -36,6 +36,14 @@ MARK = (
     "L34.01 84.44Q32.042 84.44 30.566 82.964L16.544 68.942Q14.822 67.22 17.282 67.22L37.946 67.22"
     "Q40.652 67.22 42.866 65.129L60.824 47.171Q62.915 45.08 65.744 45.08Z"
 )
+# The mark's bounds on that view: a square, centred.
+MARK_SIZE = 68.88
+MARK_CENTRE = 50.0
+# The tray icons by canvas and margin in pixels (desktop/tray.py): macOS's menu bar template at
+# 18 pt, 2x, with a 16 pt mark; Windows' small icon sizes with a 1 px margin; 48 for Linux panels
+# and larger Windows scales, 24 px with its 1 px margin at 2x.
+MENU_BAR_ICON = (36, 2)
+TRAY_ICONS = {16: 1, 20: 1, 24: 1, 32: 1, 48: 2}
 # The design repository's brand rules (SpecVisual "图标语义"): the app icon is the white mark on
 # a rounded square in the brand colour, as the web's; trays and menu bars take the mark in one
 # colour.
@@ -61,11 +69,14 @@ def tile_svg(size: int, inset: float) -> str:
     )
 
 
-def tray_svg(color: str, opacity: float) -> str:
-    """The mark in one colour for the tray and the menu bar, 32 px. The mark keeps the
-    assets' margin, which is more than the eighth of the icon's width the rules ask for."""
+def tray_svg(color: str, opacity: float, size: int, margin: int) -> str:
+    """The mark in one colour for the tray and the menu bar: ``size`` px square, the mark
+    filling it but ``margin`` px on each side, so its edges fall on whole pixels."""
+    side = MARK_SIZE * size / (size - 2 * margin)
+    origin = MARK_CENTRE - side / 2
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 100 100">\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        f'viewBox="{origin:.6g} {origin:.6g} {side:.6g} {side:.6g}">\n'
         f'  <path fill="{color}" fill-opacity="{opacity:g}" d="{MARK}"/>\n'
         "</svg>\n"
     )
@@ -151,13 +162,17 @@ def main() -> None:
         ico({s: render(windows, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)})
     )
 
-    for variant, color in (
-        ("template", "#000000"),
-        ("light-taskbar", MONO_LIGHT),
-        ("dark-taskbar", MONO_DARK),
-    ):
-        for state, opacity in (("on", 1.0), ("off", 0.45)):
-            (TRAY / f"tray-{variant}-{state}.svg").write_text(tray_svg(color, opacity))
+    for old in TRAY.glob("tray-*.svg"):
+        old.unlink()
+    for state, opacity in (("on", 1.0), ("off", 0.45)):
+        (TRAY / f"tray-template-{state}.svg").write_text(
+            tray_svg("#000000", opacity, *MENU_BAR_ICON)
+        )
+        for variant, color in (("light-taskbar", MONO_LIGHT), ("dark-taskbar", MONO_DARK)):
+            for size, margin in TRAY_ICONS.items():
+                (TRAY / f"tray-{variant}-{state}-{size}.svg").write_text(
+                    tray_svg(color, opacity, size, margin)
+                )
 
     (PACKAGE / "openweir.icns").write_bytes(icns({size: render(macos, size) for size in ICNS}))
 

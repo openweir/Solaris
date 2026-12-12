@@ -21,7 +21,7 @@ from PySide6.QtQuick import QQuickWindow
 from openweir.desktop import memory
 from openweir.desktop.dock import ACCESSORY, REGULAR, Application, MacApplication
 from openweir.desktop.titlebar import titlebar_style
-from openweir.desktop.tray import taskbar_is_light, tray_icon
+from openweir.desktop.tray import taskbar_is_light, tray_icon, tray_slot
 from openweir.models.settings import Settings, SettingsStore
 from openweir.viewmodels.feedback import failure_text
 from openweir.viewmodels.titlebar import TitleBar
@@ -29,7 +29,7 @@ from openweir.viewmodels.titlebar import TitleBar
 QML_IMPORT_NAME = "OpenWeir"
 QML_IMPORT_MAJOR_VERSION = 1
 
-# Windows reports no event when only the taskbar's theme changes.
+# Windows reports no event when only the taskbar's theme or the tray's icon size changes.
 TASKBAR_POLL_MS = 10_000
 # How long quitting waits for the tunnel to go down before it asks what to do (D41).
 QUIT_DISCONNECT_TIMEOUT_S = 10.0
@@ -90,6 +90,7 @@ class DesktopViewModel(QObject):
         self._application = application if self._mac else None
         self.title_bar = TitleBar(titlebar_style(platform), self)
         self._light_taskbar = taskbar_is_light()
+        self._slot = tray_slot()
         self._timer = QTimer(self)
         self._timer.setInterval(TASKBAR_POLL_MS)
         self._timer.timeout.connect(self.refreshTaskbar)
@@ -135,7 +136,12 @@ class DesktopViewModel(QObject):
         return not self._mac
 
     def _icon(self, connected: bool) -> str:
-        path = tray_icon(template=self._mac, light_taskbar=self._light_taskbar, connected=connected)
+        path = tray_icon(
+            template=self._mac,
+            light_taskbar=self._light_taskbar,
+            connected=connected,
+            slot=self._slot,
+        )
         return _url(path)
 
     @Property(str, notify=trayIconChanged)
@@ -148,9 +154,9 @@ class DesktopViewModel(QObject):
 
     @Slot()
     def refreshTaskbar(self) -> None:
-        light = taskbar_is_light()
-        if light != self._light_taskbar:
-            self._light_taskbar = light
+        light, slot = taskbar_is_light(), tray_slot()
+        if (light, slot) != (self._light_taskbar, self._slot):
+            self._light_taskbar, self._slot = light, slot
             self.trayIconChanged.emit()
 
     # -- window ------------------------------------------------------------------------------
