@@ -112,7 +112,6 @@ ScrollView {
                         // The macOS extension always runs a TUN; the development service never does.
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -121,6 +120,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("TUN 模式")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -155,7 +155,6 @@ ScrollView {
                         // traffic.
                         GroupRow {
                             visible: page.overview.takeover !== "tun"
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -164,6 +163,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("系统代理")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -217,7 +217,6 @@ ScrollView {
                         GroupRow {
                             visible: page.overview.switchError !== ""
                             rowHeight: Theme.rowSingle
-                            verticalPadding: Theme.space2
 
                             AccessibleText {
                                 Layout.fillWidth: true
@@ -229,7 +228,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -238,6 +236,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("TUN 协议栈")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -251,6 +250,7 @@ ScrollView {
                             }
 
                             AppSelect {
+                                Layout.preferredWidth: Math.max(Theme.settingsSelectWidth, implicitWidth)
                                 options: page.settings.tunStackOptions
                                 current: page.settings.tunStack
                                 enabled: !page.settings.applying
@@ -262,7 +262,6 @@ ScrollView {
                         // macOS only (D19): the VPN configuration takes it on the next connection.
                         GroupRow {
                             visible: page.settings.includeAllNetworksAvailable
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -271,6 +270,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("包含所有网络")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -293,7 +293,6 @@ ScrollView {
 
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -302,6 +301,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("混合端口")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -335,7 +335,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -344,6 +343,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("允许局域网连接")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -385,9 +385,11 @@ ScrollView {
                             UiText {
                                 Layout.fillWidth: true
                                 text: qsTr("语言")
+                                role: Theme.type.bodyMdMedium
                             }
 
                             AppSelect {
+                                Layout.preferredWidth: Math.max(Theme.settingsSelectWidth, implicitWidth)
                                 options: page.settings.languageOptions
                                 current: page.settings.language
                                 accessibleName: qsTr("语言")
@@ -399,6 +401,7 @@ ScrollView {
                             UiText {
                                 Layout.fillWidth: true
                                 text: qsTr("外观")
+                                role: Theme.type.bodyMdMedium
                             }
 
                             SegmentedControl {
@@ -425,7 +428,6 @@ ScrollView {
 
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -434,6 +436,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("导出到文件")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -461,7 +464,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -470,6 +472,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("从文件恢复")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -500,7 +503,6 @@ ScrollView {
                             id: icloudRow
 
                             visible: page.backup.icloudShown
-                            verticalPadding: Theme.space2
                             // A right-click opens its menu at the pointer (DESIGN.md "右键菜单").
                             ContextMenu.onRequested: position => icloudMenu.openContext(icloudMoreButton, icloudRow, position)
 
@@ -511,6 +513,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: "iCloud"
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -555,7 +558,6 @@ ScrollView {
                             id: googleRow
 
                             visible: page.backup.googleShown
-                            verticalPadding: Theme.space2
                             ContextMenu.onRequested: position => googleMenu.openContext(googleMoreButton, googleRow, position)
 
                             ColumnLayout {
@@ -565,6 +567,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: "Google Drive"
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -651,7 +654,6 @@ ScrollView {
                         // themselves keep mihomo's URL tests, which the second line says.
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -660,6 +662,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("延迟测试")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -697,7 +700,6 @@ ScrollView {
 
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -706,6 +708,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("登录时打开")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -734,7 +737,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -743,6 +745,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("关闭窗口时")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -755,6 +758,7 @@ ScrollView {
                             }
 
                             AppSelect {
+                                Layout.preferredWidth: Math.max(Theme.settingsSelectWidth, implicitWidth)
                                 options: page.settings.closeActionOptions
                                 current: page.settings.closeAction
                                 accessibleName: qsTr("关闭窗口时")
@@ -778,7 +782,6 @@ ScrollView {
 
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -787,6 +790,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("网络扩展")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -829,7 +833,6 @@ ScrollView {
                         // The background service, and the core's and the protocol's versions.
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
                             Accessible.role: Accessible.Grouping
                             Accessible.name: qsTr("服务状态")
 
@@ -846,6 +849,7 @@ ScrollView {
 
                                     AccessibleText {
                                         text: page.shell.serviceText
+                                        role: Theme.type.bodyMdMedium
                                     }
                                 }
 
@@ -860,7 +864,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -869,6 +872,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("版本")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -914,6 +918,7 @@ ScrollView {
                             UiText {
                                 Layout.fillWidth: true
                                 text: qsTr("自动检查更新")
+                                role: Theme.type.bodyMdMedium
                             }
 
                             AppSwitch {
@@ -930,9 +935,11 @@ ScrollView {
                             UiText {
                                 Layout.fillWidth: true
                                 text: qsTr("检查频率")
+                                role: Theme.type.bodyMdMedium
                             }
 
                             AppSelect {
+                                Layout.preferredWidth: Math.max(Theme.settingsSelectWidth, implicitWidth)
                                 options: page.about.intervalOptions
                                 current: page.about.checkInterval
                                 accessibleName: qsTr("检查频率")
@@ -956,6 +963,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: aboutRow.modelData.label
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -969,7 +977,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -978,6 +985,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("开源许可")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -999,7 +1007,6 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -1008,6 +1015,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("诊断信息")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -1034,13 +1042,13 @@ ScrollView {
                         }
 
                         GroupRow {
-                            verticalPadding: Theme.space2
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("崩溃报告")
+                                    role: Theme.type.bodyMdMedium
                                 }
                                 AccessibleText {
                                     Layout.fillWidth: true

@@ -10,6 +10,7 @@ AppTextField {
 
     leftPadding: 10 + 13 + 6
     font.pixelSize: Theme.type.bodySm.fontSize
+    placeholderTextColor: Theme.searchPlaceholder
     Accessible.name: accessibleName
     Keys.onEscapePressed: event => {
         event.accepted = text !== ""
@@ -47,6 +48,6 @@ AppTextField {
         anchors.verticalCenter: parent.verticalCenter
         name: "search"
         size: 13
-        color: Theme.textTertiary
+        color: Theme.searchPlaceholder
     }
 }

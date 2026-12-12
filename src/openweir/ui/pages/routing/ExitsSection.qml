@@ -62,7 +62,11 @@ ColumnLayout {
                 }
 
                 contentItem: Item {
+                    implicitHeight: warpLines.implicitHeight
+
                     ColumnLayout {
+                        id: warpLines
+
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
@@ -71,7 +75,7 @@ ColumnLayout {
                         UiText {
                             Layout.fillWidth: true
                             text: section.warp.name
-                            role: Theme.type.labelMd
+                            role: Theme.type.bodyMdMedium
                             color: section.warp.active ? Theme.text : Theme.textMuted
                             elide: Text.ElideRight
                         }
@@ -129,7 +133,11 @@ ColumnLayout {
                 }
 
                 contentItem: Item {
+                    implicitHeight: vpngateLines.implicitHeight
+
                     ColumnLayout {
+                        id: vpngateLines
+
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
@@ -138,7 +146,7 @@ ColumnLayout {
                         UiText {
                             Layout.fillWidth: true
                             text: section.vpngate.name
-                            role: Theme.type.labelMd
+                            role: Theme.type.bodyMdMedium
                             color: section.vpngate.active ? Theme.text : Theme.textMuted
                             elide: Text.ElideRight
                         }

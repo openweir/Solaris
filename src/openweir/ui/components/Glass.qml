@@ -4,7 +4,7 @@ import QtQuick.Effects
 
 // The glass on the home's map (DESIGN.md "玻璃"): what `backdrop` draws under it, blurred and
 // more saturated as CSS's backdrop-filter: blur(24px) saturate(1.6) draws it, under the glass
-// tint and a 0.5px light line. It draws the part of the backdrop under it again only when the
+// tint, a 1px line inside and a 0.5px edge outside. It draws the part of the backdrop under it again only when the
 // backdrop changes. Where Qt Quick draws without shaders, as the software renderer does, the
 // tint shows the backdrop as it is; while the system reduces transparency the glass is
 // `surface`.
@@ -71,10 +71,21 @@ Item {
     }
 
     Rectangle {
+        objectName: "glassTint"
         anchors.fill: parent
         radius: glass.radius
         color: glass.solid ? Theme.surface : Theme.glass
+        border.width: 1
+        border.color: Theme.glassLine
+    }
+
+    Rectangle {
+        objectName: "glassEdge"
+        anchors.fill: parent
+        anchors.margins: -0.5
+        radius: glass.radius + 0.5
+        color: "transparent"
         border.width: 0.5
-        border.color: Theme.overlayLine
+        border.color: Theme.glassEdge
     }
 }

@@ -16,7 +16,7 @@ from PySide6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
 from tests.support.appearance import SystemTransparency
-from tests.support.window import Loaded, every_item, find, kind
+from tests.support.window import Loaded, every_item, kind
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = ROOT / "src" / "openweir" / "ui" / "components"
@@ -169,15 +169,25 @@ def glasses(home: QQuickItem) -> dict[str, QQuickItem]:
     return found
 
 
+def part(glass: QQuickItem, name: str) -> QQuickItem:
+    (found,) = [i for i in glass.childItems() if i.objectName() == name]
+    return found
+
+
 def tint(glass: QQuickItem) -> QColor:
-    (rectangle,) = [i for i in glass.childItems() if kind(i) == "QQuickRectangle"]
-    return rectangle.property("color")
+    return part(glass, "glassTint").property("color")
+
+
+def evaluate(item: QQuickItem, text: str) -> object:
+    expression = QQmlExpression(QQmlEngine.contextForObject(item), item, text)
+    value, _ = expression.evaluate()
+    assert not expression.hasError(), expression.error().toString()
+    return value
 
 
 def theme(item: QQuickItem, role: str) -> QColor:
-    expression = QQmlExpression(QQmlEngine.contextForObject(item), item, f"Theme.{role}")
-    value, _ = expression.evaluate()
-    assert not expression.hasError(), expression.error().toString()
+    value = evaluate(item, f"Theme.{role}")
+    assert isinstance(value, QColor)
     return value
 
 
@@ -231,10 +241,23 @@ def test_while_the_system_reduces_transparency_the_glass_is_surface(
     assert loaded.warnings == []
 
 
-def test_the_card_keeps_its_shadow(home: QQuickItem) -> None:
-    card = find(home, lambda i: kind(i) == "ConnectionCard")
-    assert card is not None
-    assert [kind(i) for i in card.childItems()][:2] == ["OverlayShadow", "Glass"]
+@pytest.mark.parametrize("appearance", ["light", "dark"], indirect=True)
+def test_the_glass_has_two_edges_and_a_shadow(loaded: Loaded, home: QQuickItem) -> None:
+    """As the boards draw glass: a 1px line inside, a 0.5px edge outside, and the glass's
+    shadow under every piece of it (DESIGN.md "玻璃")."""
+    for glass in glasses(home).values():
+        line = part(glass, "glassTint")
+        assert evaluate(line, "border.width") == 1
+        assert evaluate(line, "border.color") == theme(glass, "glassLine")
+        edge = part(glass, "glassEdge")
+        assert evaluate(edge, "border.width") == 0.5
+        assert evaluate(edge, "border.color") == theme(glass, "glassEdge")
+        assert (edge.width(), edge.height()) == (glass.width() + 1, glass.height() + 1)
+        siblings = glass.parentItem().childItems()
+        shadow = siblings[siblings.index(glass) - 1]
+        assert kind(shadow) == "OverlayShadow"
+        assert shadow.property("color") == theme(glass, "shadowGlass")
+    assert loaded.warnings == []
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="Metal draws offscreen on any Mac")

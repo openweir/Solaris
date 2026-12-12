@@ -22,7 +22,7 @@ ColumnLayout {
 
             Layout.fillWidth: true
             Layout.minimumWidth: 200
-            implicitHeight: Theme.controlSm
+            implicitHeight: Theme.fieldHeight
             // MatchRule needs a core: on macOS, while the tunnel runs.
             enabled: tools.routing.coreAvailable
             placeholderText: enabled ? qsTr("输入域名或 IP 测试") : qsTr("连接后可测试域名或 IP")
@@ -33,15 +33,16 @@ ColumnLayout {
         }
 
         SearchField {
-            Layout.preferredWidth: Math.max(160, placeholderWidth)
-            implicitHeight: Theme.controlSm
+            Layout.preferredWidth: Math.max(220, placeholderWidth)
+            implicitHeight: Theme.fieldHeight
             placeholderText: qsTr("搜索规则")
             text: tools.rules.query
             onTextEdited: tools.rules.setQuery(text)
         }
 
         AppSelect {
-            Layout.preferredWidth: 160
+            Layout.preferredWidth: 180
+            implicitHeight: Theme.fieldHeight
             options: tools.rules.targetFilterOptions
             current: tools.rules.targetFilter
             displayText: tools.rules.targetFilterLabel

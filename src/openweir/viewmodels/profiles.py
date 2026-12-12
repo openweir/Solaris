@@ -82,6 +82,7 @@ class ProfileRow:
     updating: bool
     refreshLabel: str
     isSubscription: bool
+    isFile: bool  # imported from a file: 文件 after the name
     canUpdate: bool
     autoUpdate: bool
     autoUpdateLabel: str
@@ -553,6 +554,7 @@ class ProfilesViewModel(QObject):
             updating=updating,
             refreshLabel=self._refresh_label(profile),
             isSubscription=profile.is_subscription,
+            isFile=not profile.is_subscription and not profile.is_provider and bool(profile.path),
             canUpdate=profile.can_update,
             autoUpdate=profile.auto_update_hours > 0,
             autoUpdateLabel=self.tr(

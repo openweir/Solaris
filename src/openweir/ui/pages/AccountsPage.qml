@@ -323,7 +323,6 @@ ScrollView {
                     GroupRow {
                         visible: section.hasSubscriptions
                         divider: section.needsSignIn
-                        verticalPadding: Theme.space2
 
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -362,6 +361,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("本期流量")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -403,7 +403,6 @@ ScrollView {
                     // once, and goes back with the reason when the provider refuses.
                     GroupRow {
                         visible: section.hasSubscriptions
-                        verticalPadding: Theme.space2
 
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -412,6 +411,7 @@ ScrollView {
                             UiText {
                                 Layout.fillWidth: true
                                 text: qsTr("自动续费")
+                                role: Theme.type.bodyMdMedium
                             }
 
                             AccessibleText {
@@ -501,7 +501,6 @@ ScrollView {
                         // top-ups and orders are in the user center.
                         GroupRow {
                             divider: false
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -510,6 +509,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("用户中心")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -553,7 +553,6 @@ ScrollView {
                         // A single maintenance action, so a plain compact button rather than a
                         // more menu; it asks first (DESIGN.md "账号页").
                         GroupRow {
-                            verticalPadding: Theme.space2
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -562,6 +561,7 @@ ScrollView {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: qsTr("退出登录")
+                                    role: Theme.type.bodyMdMedium
                                 }
 
                                 AccessibleText {
@@ -654,6 +654,7 @@ ScrollView {
         UiText {
             Layout.fillWidth: true
             text: valueRow.label
+            role: Theme.type.bodyMdMedium
         }
 
         AccessibleText {

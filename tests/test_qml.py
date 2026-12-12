@@ -86,6 +86,37 @@ def test_contrast_meets_design_md(palette: dict[str, str]) -> None:
     assert failures == []
 
 
+def over(top: str, ground: str) -> str:
+    """``top``, CSS #RRGGBBAA, laid over the opaque ``ground``."""
+    alpha = int(top[7:9], 16) / 255 if len(top) == 9 else 1.0
+    mixed = (
+        round(int(top[i : i + 2], 16) * alpha + int(ground[i : i + 2], 16) * (1 - alpha))
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{value:02X}" for value in mixed)
+
+
+@pytest.mark.parametrize("palette", [LIGHT, DARK], ids=["light", "dark"])
+def test_text_on_the_map_and_its_glass_reads_at_4_5(palette: dict[str, str]) -> None:
+    """The search's placeholder, the status line on the map and the second lines on the glass
+    are read, so they keep 4.5:1 where they sit (DESIGN.md "文字")."""
+    grounds = {
+        "search-placeholder": [palette["surface-subtle"], palette["background"]],
+        "text-on-map": [palette["background"], palette["map-land"]],
+        "text-on-glass": [
+            over(palette["glass"], palette["background"]),
+            over(palette["glass"], palette["map-land"]),
+        ],
+    }
+    failures = [
+        f"{role} on {ground}: {contrast(palette[role], ground):.2f}"
+        for role, backgrounds in grounds.items()
+        for ground in backgrounds
+        if contrast(palette[role], ground) < 4.5
+    ]
+    assert failures == []
+
+
 def test_dark_backgrounds_are_not_black_and_rise_with_elevation() -> None:
     layers = [
         "background",

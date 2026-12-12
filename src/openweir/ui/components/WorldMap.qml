@@ -226,6 +226,14 @@ Item {
         width: label.implicitWidth + 16
         height: 24
 
+        OverlayShadow {
+            anchors.fill: parent
+            radius: Theme.radiusSm
+            blur: Theme.glassShadowBlur
+            offsetY: Theme.glassShadowY
+            color: Theme.shadowGlass
+        }
+
         Glass {
             anchors.fill: parent
             backdrop: scene

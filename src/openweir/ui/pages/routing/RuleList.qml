@@ -17,7 +17,7 @@ Group {
     readonly property PlanRules rules: routing.planRules
     property string removingRule  // whose removal hands its focus on
 
-    readonly property int targetWidth: 184
+    readonly property int targetWidth: 220
     // The rows are made only in and within a view's height of what the page shows: a plan
     // converted from a large subscription has hundreds of rules, and making all their controls
     // at once held the GUI thread for seconds on a slow machine. Where the rows start in the
@@ -168,7 +168,7 @@ Group {
                 UiText {
                     Layout.fillWidth: true
                     text: qsTr("其他流量")
-                    role: Theme.type.labelMd
+                    role: Theme.type.bodyMdMedium
                 }
 
                 UiText {
@@ -297,6 +297,7 @@ Group {
 
                         name: "grip"
                         size: 16
+                        color: Theme.textTertiary
                         opacity: ruleList.rules.filtering ? Theme.disabledOpacity : 1
 
                         MouseArea {
@@ -359,7 +360,7 @@ Group {
                                 UiText {
                                     Layout.fillWidth: true
                                     text: ruleRow.name
-                                    role: ruleRow.mono ? Theme.type.dataMd : Theme.type.labelMd
+                                    role: ruleRow.mono ? Theme.type.dataMd : Theme.type.bodyMdMedium
                                     color: ruleRow.active ? Theme.text : Theme.textMuted
                                     elide: Text.ElideRight
                                 }

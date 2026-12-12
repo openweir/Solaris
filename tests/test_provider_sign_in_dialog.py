@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import quote
 
 import pytest
-from PySide6.QtCore import QRectF, Qt, QUrl
+from PySide6.QtCore import QPointF, QRectF, Qt, QUrl
 from PySide6.QtGui import QAccessible, QGuiApplication, QKeySequence
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
@@ -646,4 +646,30 @@ def test_a_list_that_cannot_be_had_offers_the_address_and_a_retry(
     ]
     # The example provider's logo shows once it is on disk.
     qtbot.waitUntil(lambda: vm.property("providers")[0]["logo"] != "", timeout=WAIT)
+    assert loaded.warnings == []
+
+
+def test_a_providers_mark_is_as_tall_as_its_name_and_host(
+    qtbot: QtBot, listing: Loaded, providers: SimulatedProviderList
+) -> None:
+    """DESIGN.md "标题旁的标记与 Logo": as tall as a Chinese name over a Chinese host, which
+    are the tallest two lines, and centred on shorter Latin ones; 8px above and below."""
+    loaded = listing
+    vm = loaded.view_models.provider_sign_in
+    page(qtbot, loaded)
+    qtbot.waitUntil(lambda: vm.property("providersState") == "ready", timeout=WAIT)
+    box = provider_list(loaded)
+    qtbot.waitUntil(
+        lambda: bool(find_all(box, lambda i: i.objectName() == "providerMark")), timeout=WAIT
+    )
+    marks = find_all(box, lambda i: i.objectName() == "providerMark" and i.isVisible())
+    assert marks
+    for mark in marks:
+        assert mark.height() == mark.width() == 35  # DESIGN.md mark-size
+        assert mark.parentItem().parentItem().height() == 35 + 16
+        lines = find(mark.parentItem(), lambda i: i.objectName() == "providerLines")
+        assert lines is not None
+        assert lines.height() <= mark.height()
+        middle = mark.mapToScene(QPointF(0, mark.height() / 2)).y()
+        assert abs(lines.mapToScene(QPointF(0, lines.height() / 2)).y() - middle) <= 0.5
     assert loaded.warnings == []

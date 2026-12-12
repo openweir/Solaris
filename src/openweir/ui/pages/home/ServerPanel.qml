@@ -112,22 +112,24 @@ Rectangle {
                     Layout.fillWidth: true
                     spacing: 10
 
-                    // The OpenWeir mark, bare and as tall as the words of the two lines beside
-                    // it. The mark fills 16.5 of the icon grid's 24 units.
+                    // The OpenWeir mark, bare and as tall as the two lines beside it. The mark
+                    // fills 16.5 of the icon grid's 24 units.
                     Item {
-                        implicitWidth: Theme.logoSize
-                        implicitHeight: Theme.logoSize
+                        objectName: "subscriptionMark"
+                        implicitWidth: Theme.markSize
+                        implicitHeight: Theme.markSize
 
                         Icon {
                             anchors.centerIn: parent
                             name: "mark"
-                            size: Theme.logoSize * 24 / 16.53
+                            size: parent.height * 24 / 16.53
                             color: Theme.text
                         }
                     }
 
                     // The subscription in use, and what the list holds.
                     ColumnLayout {
+                        objectName: "subscriptionLines"
                         Layout.fillWidth: true
                         spacing: 0
 
@@ -140,7 +142,7 @@ Rectangle {
 
                         AccessibleText {
                             Layout.fillWidth: true
-                            text: panel.running ? panel.proxies.panelSummary : qsTr("连接后可以选择节点")
+                            text: panel.running ? panel.proxies.panelSummary : panel.routing.panelNodes || qsTr("连接后可以选择节点")
                             role: Theme.type.caption
                             color: Theme.textSecondary
                             tabular: true
@@ -450,21 +452,24 @@ Rectangle {
                 visible: row.kind === "auto"
                 spacing: 10
 
+                // As tall as the two lines beside it.
                 Rectangle {
-                    implicitWidth: 28
-                    implicitHeight: 28
+                    objectName: "autoMark"
+                    implicitWidth: Theme.markSize
+                    implicitHeight: Theme.markSize
                     radius: Theme.radiusMd
                     color: Theme.primary
 
                     Icon {
                         anchors.centerIn: parent
                         name: "bolt"
-                        size: 15
+                        size: 18
                         color: Theme.textOnPrimary
                     }
                 }
 
                 ColumnLayout {
+                    objectName: "autoLines"
                     Layout.fillWidth: true
                     spacing: 0
 

@@ -30,7 +30,7 @@ Item {
         radius: Theme.radiusXl
         blur: Theme.glassShadowBlur
         offsetY: Theme.glassShadowY
-        color: Theme.shadowCard
+        color: Theme.shadowGlass
     }
 
     Glass {
@@ -65,7 +65,7 @@ Item {
                 Layout.fillWidth: true
                 text: "↓ " + card.overview.downTotal + " · ↑ " + card.overview.upTotal
                 role: Theme.type.caption
-                color: Theme.textSecondary
+                color: Theme.textOnGlass
                 tabular: true
                 elide: Text.ElideRight
             }
@@ -108,6 +108,7 @@ Item {
         SegmentedControl {
             Layout.fillWidth: true
             fill: true
+            color: Theme.glassFill
             options: card.overview.modeOptions
             current: card.overview.mode
             accessibleName: qsTr("模式")
@@ -189,7 +190,7 @@ Item {
                 radius: height / 2
                 color: connect.primary
                     ? (connect.down ? Theme.primaryPressed : connect.hovered ? Theme.primaryHover : Theme.primary)
-                    : Shade.press(Theme.controlTrack, connect.down ? 2 : connect.hovered ? 1 : 0)
+                    : Shade.press(Theme.glassFill, connect.down ? 2 : connect.hovered ? 1 : 0)
 
                 Behavior on color {
                     ColorAnimation {

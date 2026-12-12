@@ -53,8 +53,8 @@ ColumnLayout {
         }
 
         SearchField {
-            Layout.preferredWidth: Math.max(180, placeholderWidth)
-            implicitHeight: Theme.controlSm
+            Layout.preferredWidth: Math.max(240, placeholderWidth)
+            implicitHeight: Theme.fieldHeight
             visible: profilePane.profile.running
             placeholderText: qsTr("搜索规则")
             text: profilePane.profile.query
@@ -106,7 +106,7 @@ ColumnLayout {
                 AccessibleText {
                     Layout.fillWidth: true
                     text: profilePane.profile.hasProfiles ? qsTr("订阅里没有规则") : qsTr("尚未导入订阅")
-                    role: Theme.type.labelMd
+                    role: Theme.type.bodyMdMedium
                 }
 
                 AccessibleText {
@@ -234,7 +234,7 @@ ColumnLayout {
                             UiText {
                                 Layout.fillWidth: true
                                 text: sourceGroup.name
-                                role: Theme.type.labelMd
+                                role: Theme.type.bodyMdMedium
                                 elide: Text.ElideRight
                             }
 

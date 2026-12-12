@@ -275,6 +275,17 @@ class RoutingViewModel(QObject):
             return self.tr("「{name}」方案").format(name=plan.name)
         return self.tr("未导入订阅")
 
+    @Property(str, notify=changed)
+    def panelNodes(self) -> str:
+        """The home's server panel while nothing runs: the nodes it will list, those of the
+        subscription in use or of my plan's pool; empty while that is unknown."""
+        if self._routing.mode == MODE_PROFILE:
+            active = self._list.active_profile()
+            nodes = active.proxy_count if active is not None else None
+        else:
+            nodes = self.pool_size()
+        return self.tr("%n 个节点", "", nodes) if nodes else ""
+
     @Property(bool, notify=changed)
     def poolEmpty(self) -> bool:
         """Shown under the plan on both tabs."""

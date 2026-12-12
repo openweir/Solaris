@@ -289,26 +289,27 @@ FocusScope {
                     Layout.fillWidth: true
                     visible: steps.listShown
                     implicitHeight: Theme.rowSingle
-                    leftPadding: Theme.space3
-                    rightPadding: Theme.space3
+                    leftPadding: 14
+                    rightPadding: 14
                     text: qsTr("手动输入服务商地址")
                     Accessible.role: Accessible.Button
                     Accessible.name: text
                     onClicked: steps.signIn.enterAddress()
 
                     contentItem: RowLayout {
-                        spacing: Theme.space3
+                        spacing: 10
 
+                        // A line icon on a tile beside one line: no mark, so its own size.
                         Rectangle {
-                            implicitWidth: Theme.markSize
-                            implicitHeight: Theme.markSize
+                            implicitWidth: 24
+                            implicitHeight: 24
                             radius: Theme.radiusSm
                             color: Theme.tile
 
                             Icon {
                                 anchors.centerIn: parent
                                 name: "pencil"
-                                size: 14
+                                size: 13
                                 color: Theme.textSecondary
                             }
                         }
@@ -316,7 +317,7 @@ FocusScope {
                         UiText {
                             Layout.fillWidth: true
                             text: manualButton.text
-                            role: Theme.type.labelMd
+                            role: Theme.type.bodyMdMedium
                             elide: Text.ElideRight
                         }
 

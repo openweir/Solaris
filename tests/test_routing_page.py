@@ -389,3 +389,45 @@ def test_a_screen_reader_finds_every_rule_and_can_go_to_one_far_off(
     assert loaded.focused() is name_of(rule_rows(page)["r399"])
     qtbot.waitUntil(lambda: loaded.on_screen(loaded.focused()))
     assert loaded.warnings == []
+
+
+def test_the_groups_tab_has_two_columns_with_rows_of_two_lines(
+    qtbot: QtBot, loaded: Loaded
+) -> None:
+    """As the boards draw it (docs/routing.md §4.3): built-in and region groups on the left,
+    custom groups, mesh networks and chained exits on the right; a row with a caption is 8px
+    above and below its two lines."""
+    models = loaded.view_models
+    qtbot.waitUntil(lambda: models.overview.property("connected"))
+    models.shell.setPage("routing")
+    with qtbot.waitSignal(models.routing.routingChanged):
+        models.routing.setMode("plan")
+    page = loaded.item(lambda i: i.metaObject().className().startswith("RoutingPage"))
+    page.setProperty("tab", "groups")
+    qtbot.wait(100)
+    section = loaded.item(lambda i: kind(i) == "GroupsSection")
+    assert section.property("columns") == 2
+
+    def column(title: str) -> float:
+        (label,) = [
+            i
+            for i in find_all(section, lambda i: kind(i) == "SectionLabel")
+            if i.property("text") == title and i.isVisible()
+        ]
+        return label.mapToScene(QPointF()).x()
+
+    left, right = column("内置"), column("自建")
+    assert column("地区") == left
+    assert right > left + section.width() / 3
+    assert column("链式出口") == right
+    rows = [
+        r
+        for r in find_all(section, lambda i: kind(i) == "GroupRow" and i.isVisible())
+        if any(
+            kind(t) == "UiText" and t.property("text") == "节点选择"
+            for t in find_all(r, lambda _: True)
+        )
+    ]
+    assert rows
+    assert rows[0].height() >= 48  # DESIGN.md row-double
+    assert not loaded.warnings

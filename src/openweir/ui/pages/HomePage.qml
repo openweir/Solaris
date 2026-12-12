@@ -143,21 +143,21 @@ Item {
                     UiText {
                         text: page.overview.uptime
                         role: Theme.type.bodySm
-                        color: Theme.textSecondary
+                        color: Theme.textOnMap
                         tabular: true
                     }
 
                     UiText {
                         text: "↓ " + page.overview.downRate
                         role: Theme.type.bodySm
-                        color: Theme.textSecondary
+                        color: Theme.textOnMap
                         tabular: true
                     }
 
                     UiText {
                         text: "↑ " + page.overview.upRate
                         role: Theme.type.bodySm
-                        color: Theme.textSecondary
+                        color: Theme.textOnMap
                         tabular: true
                     }
                 }
@@ -176,6 +176,14 @@ Item {
                 implicitHeight: usageColumn.implicitHeight + 18
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("本期流量")
+
+                OverlayShadow {
+                    anchors.fill: parent
+                    radius: Theme.radiusLg
+                    blur: Theme.glassShadowBlur
+                    offsetY: Theme.glassShadowY
+                    color: Theme.shadowGlass
+                }
 
                 Glass {
                     anchors.fill: parent
@@ -199,7 +207,7 @@ Item {
                         UiText {
                             text: qsTr("本期流量")
                             role: Theme.type.bodySm
-                            color: Theme.textSecondary
+                            color: Theme.textOnGlass
                         }
 
                         UiText {
@@ -216,6 +224,7 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 4
                         fraction: page.profiles.activeUsedFraction
+                        color: Theme.glassFill
                         Accessible.name: qsTr("本期流量 %1").arg(page.profiles.activeUsage)
                     }
                 }

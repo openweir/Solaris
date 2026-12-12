@@ -39,15 +39,18 @@ QtObject {
     readonly property color badgeRing: dark ? "#1FFFFFFF" : "#E8E8E8"  // badge-ring
     readonly property color overlayLine: dark ? "#24FFFFFF" : "#1F000000"  // overlay-line
     readonly property color text: dark ? "#F2F3F5" : "#1D1D1F"  // text
-    readonly property color textSecondary: dark ? "#A1A3AD" : "#67676C"  // text-secondary
-    readonly property color textMuted: dark ? "#A1A3AD" : "#67676C"  // text-muted
-    readonly property color textTertiary: dark ? "#6E717C" : "#86868B"  // text-tertiary
+    readonly property color textSecondary: dark ? "#A1A3AD" : "#5E5E63"  // text-secondary
+    readonly property color textMuted: dark ? "#A1A3AD" : "#5E5E63"  // text-muted
+    readonly property color textTertiary: dark ? "#8E919C" : "#86868B"  // text-tertiary
+    readonly property color textOnMap: dark ? "#C4C6CE" : "#4A4A4F"  // text-on-map
+    readonly property color textOnGlass: dark ? "#C4C6CE" : "#55555A"  // text-on-glass
+    readonly property color searchPlaceholder: dark ? "#9A9CA6" : "#5E5E63"  // search-placeholder
     readonly property color success: dark ? "#00D492" : "#009966"  // success
-    readonly property color successText: dark ? "#00D492" : "#007A55"  // success-text
+    readonly property color successText: dark ? "#00D492" : "#00694A"  // success-text
     readonly property color successTint: dark ? "#2400D492" : "#E3F4EC"  // success-tint
     readonly property color warning: dark ? "#FFA22E" : "#FA8900"  // warning
     readonly property color warningDot: dark ? "#FDB022" : "#FDB022"  // warning-dot
-    readonly property color warningText: dark ? "#FFB86A" : "#A84B07"  // warning-text
+    readonly property color warningText: dark ? "#FFB86A" : "#A34B07"  // warning-text
     readonly property color warningTint: dark ? "#29FA8900" : "#FFF1DF"  // warning-tint
     readonly property color danger: dark ? "#FB2C36" : "#E7000B"  // danger
     readonly property color dangerText: dark ? "#FF6467" : "#C10007"  // danger-text
@@ -61,14 +64,17 @@ QtObject {
     readonly property color mapLand: dark ? "#25262D" : "#D2D6DF"  // map-land
     readonly property color mapLandLine: dark ? "#33343C" : "#FFFFFF"  // map-land-line
     readonly property color mapPlace: dark ? "#8E8E93" : "#8E8E93"  // map-place
-    readonly property color glass: dark ? "#C717181D" : "#A8FFFFFF"  // glass
+    readonly property color glass: dark ? "#991C1C1E" : "#99FFFFFF"  // glass
+    readonly property color glassFill: dark ? "#3D787880" : "#24787880"  // glass-fill
+    readonly property color glassLine: dark ? "#1FFFFFFF" : "#0F000000"  // glass-line
+    readonly property color glassEdge: dark ? "#1AFFFFFF" : "#14000000"  // glass-edge
     readonly property color chartUpload: dark ? "#F28A4B" : "#C2410C"  // chart-upload
     readonly property color scrim: dark ? "#8C000000" : "#610F1014"  // scrim
     readonly property color captionHover: dark ? "#0FFFFFFF" : "#0F000000"  // caption-hover
     readonly property color captionPressed: dark ? "#0AFFFFFF" : "#0A000000"  // caption-pressed
     readonly property color captionClose: dark ? "#C42B1C" : "#C42B1C"  // caption-close
     readonly property color shadowOverlay: dark ? "#73000000" : "#33000000"  // shadow-overlay
-    readonly property color shadowCard: dark ? "#59000000" : "#290F172A"  // shadow-card
+    readonly property color shadowGlass: dark ? "#80000000" : "#240F172A"  // shadow-glass
     readonly property color shadowSegment: dark ? "#1F000000" : "#1F000000"  // shadow-segment
 
     // ---- typography (fontSize px, fontWeight 100-900, lineHeight multiplier) ----
@@ -228,8 +234,8 @@ QtObject {
     readonly property int tileWidth: 28  // spacing.tile-width
     readonly property int tileHeight: 20  // spacing.tile-height
     readonly property int flagSize: 18  // spacing.flag-size
-    readonly property int logoSize: 29  // spacing.logo-size
-    readonly property int markSize: 28  // spacing.mark-size
+    readonly property int markSize: 35  // spacing.mark-size
+    readonly property int settingsSelectWidth: 140  // spacing.settings-select-width
     readonly property int rowSingle: 40  // spacing.row-single
     readonly property int rowDouble: 48  // spacing.row-double
     readonly property int rowHeader: 32  // spacing.row-header

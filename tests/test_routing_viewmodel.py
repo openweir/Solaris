@@ -454,3 +454,22 @@ def test_an_info_pattern_the_core_refuses_stays_in_the_dialog(
     with qtbot.waitSignal(routing.infoPatternSaved):
         routing.saveInfoPattern("香港")
     assert prop(routing, "infoPattern") == "香港"
+
+
+def test_the_panel_counts_the_nodes_it_will_list_before_connecting(
+    qtbot: QtBot, planned: ViewModels
+) -> None:
+    """Under the subscription on the home's panel while nothing runs (DESIGN.md "服务器面板"):
+    my plan's pool, or the subscription in use."""
+    routing = planned.routing
+    assert prop(routing, "panelNodes") == "27 个节点"
+    with qtbot.waitSignal(routing.routingChanged):
+        routing.setMode("profile")
+    qtbot.waitUntil(lambda: prop(routing, "mode") == "profile")
+    assert prop(routing, "panelNodes") == "9 个节点"
+
+
+def test_a_profile_from_a_file_is_marked_so(view_models: ViewModels) -> None:
+    rows_ = {row.name: row for row in rows(view_models.profiles, "model")}
+    assert rows_["本地配置"].isFile
+    assert not rows_["示例订阅 A"].isFile

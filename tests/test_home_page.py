@@ -459,3 +459,26 @@ def test_a_region_shows_its_flag_once_cached_and_its_code_until_then(
     assert "JP" in shown_texts(japan)
     assert (japan.width(), japan.height()) == (28, 20)
     assert loaded.warnings == []
+
+
+def assert_as_tall_as(mark: QQuickItem, lines: QQuickItem) -> None:
+    """DESIGN.md "标题旁的标记与 Logo": a mark beside a title and its description is as tall
+    as the two lines, its top at the title's and its bottom at the description's."""
+    top, bottom = mark.mapToScene(QPointF(0, 0)), mark.mapToScene(QPointF(0, mark.height()))
+    first = lines.mapToScene(QPointF(0, 0))
+    last = lines.mapToScene(QPointF(0, lines.height()))
+    assert mark.width() == mark.height()
+    assert abs(top.y() - first.y()) <= 0.5
+    assert abs(bottom.y() - last.y()) <= 0.5
+
+
+def test_marks_are_as_tall_as_the_lines_beside_them(loaded: Loaded, home: QQuickItem) -> None:
+    mark = loaded.item(lambda i: i.objectName() == "subscriptionMark")
+    assert mark.height() == 35  # DESIGN.md mark-size
+    assert_as_tall_as(mark, loaded.item(lambda i: i.objectName() == "subscriptionLines"))
+    auto = row(home, "auto", "自动选择")
+    tile = find(auto, lambda i: i.objectName() == "autoMark")
+    lines = find(auto, lambda i: i.objectName() == "autoLines")
+    assert tile is not None
+    assert lines is not None
+    assert_as_tall_as(tile, lines)

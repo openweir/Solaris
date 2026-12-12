@@ -323,7 +323,8 @@ UI 只保存和传递覆写原文，解析与合并在内核里做；模拟宿�
   OpenWeir 每次成为活动应用时重读，用户从系统设置回来就生效。
 - **玻璃**（DESIGN.md「玻璃」）：首页地图上的连接卡片、用量卡和地图小标签共用 `components/Glass.qml`。它用
   `ShaderEffectSource` 只取 `backdrop` 在玻璃下面的那一块（半分辨率，`live`，背景不变就不重画），交给
-  `QtQuick.Effects` 的 `MultiEffect` 模糊、提高饱和度，用圆角矩形作遮罩裁切，再铺 `glass` 和描边。
+  `QtQuick.Effects` 的 `MultiEffect` 模糊、提高饱和度，用圆角矩形作遮罩裁切，再铺 `glass`、里面 1px 的
+  `glass-line` 和外面 0.5px 的 `glass-edge`；三处玻璃下面各有一层 `shadow-glass` 的 `OverlayShadow`。
   `GraphicsInfo.shaderType` 不是 `RhiShader`（如软件渲染）时不建这些项，只半透明；`reducedTransparency`
   为真时换成 `surface`。`backdrop` 必须挂在玻璃本身或它的上层项下面，而且不能包含玻璃：首页把地图和光带放进
   一个 `mapBackdrop` 项交给卡片；地图小标签模糊的是地图自己的底色、陆地和圆点。构建必须带上
@@ -387,7 +388,7 @@ UI 只保存和传递覆写原文，解析与合并在内核里做；模拟宿�
 - **测试**：`tests/test_qml.py` 检查 Theme.qml 与 DESIGN.md 一致、两组颜色角色相同，并按 DESIGN.md 的用法
   核对两种外观的对比度，并检查三端构建都带上界面导入的 QML 模块；`tests/test_appearance.py` 用
   `tests/support/appearance.py` 模拟系统切换外观和降低透明度；`tests/test_glass.py` 在 offscreen 平台
-  （软件渲染）检查玻璃退回半透明和 `surface`，在 macOS 上另起进程用 Metal 绘制，检查模糊、取样区域和跟随背景；
+  （软件渲染）检查玻璃退回半透明和 `surface`、两道边和阴影，在 macOS 上另起进程用 Metal 绘制，检查模糊、取样区域和跟随背景；
   `tests/test_app.py` 在浅色和深色下加载界面，并检查系统切换后窗口立即重绘。
   字体与编码专项可运行 `uv run pytest -q tests/test_fonts.py tests/test_text.py tests/test_logs.py tests/test_licenses.py`：
   检查实际字形所属字体、中文 400/500/600、Emoji 连字与彩色绘制、完整字素省略和删除、撤销/重做、只读/输入法组合、

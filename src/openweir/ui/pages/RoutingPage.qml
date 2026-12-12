@@ -253,7 +253,7 @@ ScrollView {
                         AccessibleText {
                             Layout.fillWidth: true
                             text: qsTr("节点池里还没有节点")
-                            role: Theme.type.labelMd
+                            role: Theme.type.bodyMdMedium
                         }
 
                         AccessibleText {
@@ -287,21 +287,20 @@ ScrollView {
                 visible: page.tab === "groups"
                 routing: page.routing
                 opener: dialogOpener
-            }
 
-            MeshSection {
-                Layout.fillWidth: true
-                visible: page.tab === "groups" && page.routing.meshNetworks.available
-                routing: page.routing
-                opener: dialogOpener
-                onRulesRequested: page.tab = "rules"
-            }
+                MeshSection {
+                    Layout.fillWidth: true
+                    visible: page.routing.meshNetworks.available
+                    routing: page.routing
+                    opener: dialogOpener
+                    onRulesRequested: page.tab = "rules"
+                }
 
-            ExitsSection {
-                Layout.fillWidth: true
-                visible: page.tab === "groups"
-                routing: page.routing
-                opener: dialogOpener
+                ExitsSection {
+                    Layout.fillWidth: true
+                    routing: page.routing
+                    opener: dialogOpener
+                }
             }
         }
     }

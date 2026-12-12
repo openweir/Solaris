@@ -19,6 +19,8 @@ FocusScope {
     signal chosen(string origin)
 
     readonly property bool choosable: !loading && rows.some(row => !row.added)
+    // A row is its mark, as tall as the name and host beside it, and 8px above and below.
+    readonly property int rowHeight: Theme.markSize + 2 * Theme.space2
 
     // Moves the highlight to the next row from it that can be chosen, `delta` rows at a time;
     // the row it moved to, if any.
@@ -45,7 +47,7 @@ FocusScope {
             chosen(row.origin)
     }
 
-    implicitHeight: (loading ? 3 : Math.min(Math.max(rows.length, 1), 5)) * Theme.rowDouble + 2
+    implicitHeight: (loading ? 3 : Math.min(Math.max(rows.length, 1), 5)) * rowHeight + 2
     activeFocusOnTab: choosable
     Accessible.role: Accessible.List
     Accessible.name: qsTr("服务商")
@@ -111,11 +113,12 @@ FocusScope {
                 required property int index
 
                 width: placeholders.width
-                height: Theme.rowDouble
+                height: root.rowHeight
 
                 Rectangle {
                     visible: placeholder.index > 0
-                    width: parent.width
+                    x: 14
+                    width: parent.width - 28
                     height: 1
                     color: Theme.divider
                 }
@@ -123,7 +126,7 @@ FocusScope {
                 Rectangle {
                     id: placeholderMark
 
-                    x: Theme.space3
+                    x: 14
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.markSize
                     height: Theme.markSize
@@ -133,7 +136,7 @@ FocusScope {
 
                 Column {
                     anchors.left: placeholderMark.right
-                    anchors.leftMargin: Theme.space3
+                    anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
@@ -177,9 +180,9 @@ FocusScope {
             readonly property bool added: modelData.added
 
             width: ListView.view.width
-            height: Theme.rowDouble
-            leftPadding: Theme.space3
-            rightPadding: Theme.space3
+            height: root.rowHeight
+            leftPadding: 14
+            rightPadding: 14
             focusPolicy: Qt.NoFocus
             enabled: !added
             opacity: added ? Theme.disabledOpacity : 1
@@ -192,14 +195,16 @@ FocusScope {
             }
 
             contentItem: RowLayout {
-                spacing: Theme.space3
+                spacing: 10
 
                 ProviderMark {
+                    objectName: "providerMark"
                     logo: row.modelData.logo
                     initial: row.modelData.initial
                 }
 
                 ColumnLayout {
+                    objectName: "providerLines"
                     Layout.fillWidth: true
                     spacing: 0
 
@@ -239,7 +244,8 @@ FocusScope {
 
                 Rectangle {
                     visible: row.index > 0
-                    width: parent.width
+                    x: 14
+                    width: parent.width - 28
                     height: 1
                     color: Theme.divider
                 }
@@ -277,7 +283,7 @@ FocusScope {
             anchors.fill: parent
             visible: mark.showsLogo
             source: mark.logo
-            sourceSize: Qt.size(Theme.markSize, Theme.markSize)
+            sourceSize: Qt.size(mark.width, mark.height)
             fillMode: Image.PreserveAspectFit
             smooth: true
             asynchronous: true

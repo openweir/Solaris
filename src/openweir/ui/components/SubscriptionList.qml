@@ -113,6 +113,7 @@ Group {
         required property bool updating
         required property string refreshLabel
         required property bool isSubscription
+        required property bool isFile
         required property bool canUpdate
         required property bool autoUpdate
         required property string autoUpdateLabel
@@ -188,6 +189,12 @@ Group {
                         visible: profileRow.active
                         tone: "info"
                         text: qsTr("使用中")
+                    }
+
+                    Badge {
+                        visible: profileRow.isFile
+                        tone: "secondary"
+                        text: qsTr("文件")
                     }
 
                     // What the account says of a provider's subscription (DESIGN.md "服务商的

@@ -3989,6 +3989,13 @@ prepend-rules:
         <source>新方案</source>
         <translation>New plan</translation>
     </message>
+    <message numerus="yes">
+        <source>%n 个节点</source>
+        <translation>
+            <numerusform>%n server</numerusform>
+            <numerusform>%n servers</numerusform>
+        </translation>
+    </message>
     <message>
         <source>{name} 副本</source>
         <translation>{name} copy</translation>
@@ -4966,6 +4973,10 @@ Protocol v{protocol}</translation>
     <message>
         <source>使用中</source>
         <translation>In use</translation>
+    </message>
+    <message>
+        <source>文件</source>
+        <translation>File</translation>
     </message>
     <message>
         <source>更新失败</source>

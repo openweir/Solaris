@@ -82,7 +82,11 @@ ColumnLayout {
                     }
 
                     contentItem: Item {
+                        implicitHeight: networkLines.implicitHeight
+
                         ColumnLayout {
+                            id: networkLines
+
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
@@ -91,7 +95,7 @@ ColumnLayout {
                             UiText {
                                 Layout.fillWidth: true
                                 text: networkRow.name
-                                role: Theme.type.labelMd
+                                role: Theme.type.bodyMdMedium
                                 elide: Text.ElideRight
                             }
 
@@ -153,7 +157,7 @@ ColumnLayout {
                     UiText {
                         Layout.fillWidth: true
                         text: meshRow.name
-                        role: Theme.type.labelMd
+                        role: Theme.type.bodyMdMedium
                         elide: Text.ElideRight
                     }
 
