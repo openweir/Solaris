@@ -325,7 +325,7 @@ def test_workflow_wires_every_job_and_preserves_a_full_run_entry() -> None:
     jobs = config["jobs"]
     assert "workflow_dispatch" in config["on"]
     # The publishing jobs come after result (test_next_version.py checks them).
-    assert set(jobs) == ci.JOBS | {"changes", "result", "preview", "release", "remove-previews"}
+    assert set(jobs) == ci.JOBS | {"changes", "result", "release", "remove-previews"}
     assert jobs["changes"]["outputs"] == {
         "jobs": "${{ steps.select.outputs.jobs }}",
         "protocol": "${{ steps.select.outputs.protocol }}",
@@ -428,14 +428,6 @@ WITHOUT_GO = sorted(ci.JOBS - {"go", "tun"})
 @pytest.mark.parametrize(
     ("job", "event", "ref", "selected", "result", "cancelled", "runs"),
     [
-        ("preview", "push", "refs/heads/develop", WITHOUT_GO, "success", False, True),
-        ("preview", "push", "refs/heads/develop", sorted(ci.JOBS), "success", False, True),
-        ("preview", "push", "refs/heads/develop", [], "success", False, False),
-        ("preview", "push", "refs/heads/develop", ["python"], "success", False, False),
-        ("preview", "push", "refs/heads/develop", WITHOUT_GO, "failure", False, False),
-        ("preview", "push", "refs/heads/develop", WITHOUT_GO, "success", True, False),
-        ("preview", "pull_request", "refs/heads/develop", WITHOUT_GO, "success", False, False),
-        ("preview", "push", "refs/heads/main", WITHOUT_GO, "success", False, False),
         ("release", "push", "refs/heads/main", ["python"], "success", False, True),
         ("release", "push", "refs/heads/main", WITHOUT_GO, "success", False, True),
         ("release", "push", "refs/heads/main", [], "success", False, False),

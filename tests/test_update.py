@@ -150,7 +150,7 @@ def test_check_finds_the_newer_release(github: FakeGitHub, tmp_path: Path) -> No
     assert check.installer == MAC_DMG
     assert check.release.page_url.endswith("/releases/tag/v1.1.0")
     path, headers = github.requests[0]
-    assert path == "/repos/openweir/app-desktop/releases/latest"
+    assert path == "/repos/openweir/Solaris/releases/latest"
     assert headers["accept"] == "application/vnd.github+json"
     assert headers["x-github-api-version"] == "2022-11-28"
     assert headers["user-agent"].startswith("openweir/")

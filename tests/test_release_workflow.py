@@ -117,8 +117,8 @@ def test_the_notes_say_where_the_source_is() -> None:
     notes = NOTES.read_text(encoding="utf-8")
     assert set(re.findall(r"\{\{\w*\}\}", notes)) == {"{{version}}"}
     assert "source.tar.gz" not in notes
-    assert "https://github.com/openweir/app-desktop/tree/v{{version}}" in notes
-    assert "https://github.com/openweir/app-desktop/blob/v{{version}}/src/core/go.mod" in notes
+    assert "https://github.com/openweir/Solaris/tree/v{{version}}" in notes
+    assert "https://github.com/openweir/Solaris/blob/v{{version}}/src/core/go.mod" in notes
     assert f"https://{MIHOMO}" in notes
     assert "`go.sum`" in notes
 
@@ -127,7 +127,7 @@ def test_the_notices_say_where_the_source_is() -> None:
     notices = licenses.NOTICES.read_text(encoding="utf-8")
     header = notices[: notices.index("\nPython\n------\n")]
     assert "source.tar.gz" not in header
-    assert "https://github.com/openweir/app-desktop/tree/v<version>" in header
+    assert "https://github.com/openweir/Solaris/tree/v<version>" in header
     assert f"https://{MIHOMO}" in header
     assert "src/core/go.sum" in header
 

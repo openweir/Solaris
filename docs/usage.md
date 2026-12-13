@@ -5,7 +5,7 @@ OpenWeir 管理你导入的代理订阅和 mihomo 配置，本身不提供代理
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/openweir/app-desktop/releases) 下载适合系统的安装包：
+从 [GitHub Releases](https://github.com/openweir/Solaris/releases) 下载适合系统的安装包：
 
 | 系统 | 安装包 |
 | --- | --- |
@@ -21,7 +21,7 @@ Windows：运行安装程序并允许管理员授权，授权提示里的发布�
 默认是 `C:\Program Files\OpenWeir`。日常使用无需以管理员身份打开 OpenWeir。SmartScreen 若提示「Windows 已保护你的电脑」，
 点「更多信息」核对发布者后再运行；发布附件中的 `SHA256SUMS` 可用于核对文件。
 
-Linux：Linux 版目前只随[预览版](https://github.com/openweir/app-desktop/releases)发布，安装包没有签名，先用同一页的
+Linux：Linux 版目前只随[预览版](https://github.com/openweir/Solaris/releases)发布，安装包没有签名，先用同一页的
 `SHA256SUMS` 核对（`sha256sum --check --ignore-missing SHA256SUMS`），再在下载目录里安装：
 
 ```bash
@@ -194,7 +194,7 @@ Tor 出口暂未实现。链式出口和组网功能还需要对应服务或网�
 
 ## 反馈问题
 
-在 [GitHub Issues](https://github.com/openweir/app-desktop/issues) 中说明系统与架构、OpenWeir 版本、操作步骤、预期结果
+在 [GitHub Issues](https://github.com/openweir/Solaris/issues) 中说明系统与架构、OpenWeir 版本、操作步骤、预期结果
 和实际错误。可从「设置 → 关于」导出诊断信息；分享前检查其中的域名、节点名和错误内容。
 原始崩溃报告单独导出，不会自动上传。
 

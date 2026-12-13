@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    # The last jobs publish: develop as a preview (prerelease.yml), main as a release (release.yml).
+    # develop only builds and tests here; it publishes no preview (this branch lives on in
+    # openweir/Solaris without releases). main publishes a release (release.yml).
     branches: [main, develop]
   pull_request:
   workflow_dispatch:
@@ -1107,22 +1108,6 @@ jobs:
   # These jobs ask result, not the implied success(): that also needs every job before result,
   # and ci_changes.py skips the checks a change does not touch, so it would hold back nearly
   # every run. A run that builds no installer (documentation only) publishes nothing.
-  preview:
-    name: Publish preview
-    if: >-
-      ${{ !cancelled() && needs.result.result == 'success'
-      && github.event_name == 'push' && github.ref == 'refs/heads/develop'
-      && contains(fromJSON(needs.changes.outputs.jobs), 'apple')
-      && contains(fromJSON(needs.changes.outputs.jobs), 'windows-installer')
-      && contains(fromJSON(needs.changes.outputs.jobs), 'linux-package') }}
-    needs: [changes, result]
-    permissions:
-      contents: write
-      actions: write
-    uses: ./.github/workflows/prerelease.yml
-    with:
-      version: ${{ needs.changes.outputs.version }}
-
   release:
     name: Publish release
     if: >-

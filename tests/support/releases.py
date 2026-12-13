@@ -23,7 +23,7 @@ from openweir.update.releases import (
 )
 from openweir.update.updater import Updater
 
-LATEST_PATH = "/repos/openweir/app-desktop/releases/latest"
+LATEST_PATH = "/repos/openweir/Solaris/releases/latest"
 
 
 @dataclass
@@ -58,7 +58,7 @@ class FakeGitHub:
     def release_json(self) -> dict[str, object]:
         return {
             "tag_name": self.tag,
-            "html_url": f"https://github.com/openweir/app-desktop/releases/tag/{self.tag}",
+            "html_url": f"https://github.com/openweir/Solaris/releases/tag/{self.tag}",
             "draft": False,
             "prerelease": False,
             "assets": [

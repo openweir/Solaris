@@ -1,6 +1,6 @@
 # 架构
 
-本文面向开发者，记录 OpenWeir 的架构。用户操作见 [使用指南](usage.md)。OpenWeir 是 mihomo 的桌面客户端（仓库 `openweir/app-desktop`）。产品名、应用名都是
+本文面向开发者，记录 OpenWeir 的架构。用户操作见 [使用指南](usage.md)。OpenWeir 是 mihomo 的桌面客户端（仓库 `openweir/Solaris`）。产品名、应用名都是
 OpenWeir（决策 D1）；
 代码里的产品标识集中在 `src/core/internal/product/product.go` 与 `src/openweir/product.py`，协议见
 `proto/openweir/protocol/control.proto`。

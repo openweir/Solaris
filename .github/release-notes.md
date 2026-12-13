@@ -17,9 +17,9 @@
 
 ## Source code and licenses
 
-The source code of this version is the [`v{{version}}`](https://github.com/openweir/app-desktop/tree/v{{version}}) tag of this repository. The mihomo linked into the service and the extension is a commit of [openweir/mihomo](https://github.com/openweir/mihomo), pinned by the `replace` in that tag's [`src/core/go.mod`](https://github.com/openweir/app-desktop/blob/v{{version}}/src/core/go.mod); the versions and checksums of the other Go dependencies are pinned by `go.mod` and `go.sum` in the same directory. Running `go mod download` in `src/core` fetches them and mihomo from the Go module proxy (`proxy.golang.org` by default). The "Source code" archives GitHub attaches to every release contain only this repository, without mihomo or the other Go dependencies.
+The source code of this version is the [`v{{version}}`](https://github.com/openweir/Solaris/tree/v{{version}}) tag of this repository. The mihomo linked into the service and the extension is a commit of [openweir/mihomo](https://github.com/openweir/mihomo), pinned by the `replace` in that tag's [`src/core/go.mod`](https://github.com/openweir/Solaris/blob/v{{version}}/src/core/go.mod); the versions and checksums of the other Go dependencies are pinned by `go.mod` and `go.sum` in the same directory. Running `go mod download` in `src/core` fetches them and mihomo from the Go module proxy (`proxy.golang.org` by default). The "Source code" archives GitHub attaches to every release contain only this repository, without mihomo or the other Go dependencies.
 
-OpenWeir is released under GPL-3.0; the licenses of third-party components are under **Open-source licenses** in Settings. The data that leaves this computer is described in the [privacy notice](https://github.com/openweir/app-desktop/blob/v{{version}}/PRIVACY.md).
+OpenWeir is released under GPL-3.0; the licenses of third-party components are under **Open-source licenses** in Settings. The data that leaves this computer is described in the [privacy notice](https://github.com/openweir/Solaris/blob/v{{version}}/PRIVACY.md).
 
 ---
 
@@ -42,6 +42,6 @@ OpenWeir is released under GPL-3.0; the licenses of third-party components are u
 
 ## 源代码与许可
 
-这个版本的源代码是本仓库的 [`v{{version}}`](https://github.com/openweir/app-desktop/tree/v{{version}}) 标签。服务和扩展链接的 mihomo 是 [openweir/mihomo](https://github.com/openweir/mihomo) 的一个提交，由这个标签的 [`src/core/go.mod`](https://github.com/openweir/app-desktop/blob/v{{version}}/src/core/go.mod) 里的 `replace` 固定；其他 Go 依赖的版本和校验和由同一目录的 `go.mod` 和 `go.sum` 固定，在 `src/core` 里运行 `go mod download` 即可从 Go 模块代理（默认 `proxy.golang.org`）取得它们和 mihomo。GitHub 给每个 Release 自动附带的"Source code"压缩包只有本仓库的代码，不含 mihomo 和其他 Go 依赖。
+这个版本的源代码是本仓库的 [`v{{version}}`](https://github.com/openweir/Solaris/tree/v{{version}}) 标签。服务和扩展链接的 mihomo 是 [openweir/mihomo](https://github.com/openweir/mihomo) 的一个提交，由这个标签的 [`src/core/go.mod`](https://github.com/openweir/Solaris/blob/v{{version}}/src/core/go.mod) 里的 `replace` 固定；其他 Go 依赖的版本和校验和由同一目录的 `go.mod` 和 `go.sum` 固定，在 `src/core` 里运行 `go mod download` 即可从 Go 模块代理（默认 `proxy.golang.org`）取得它们和 mihomo。GitHub 给每个 Release 自动附带的"Source code"压缩包只有本仓库的代码，不含 mihomo 和其他 Go 依赖。
 
-OpenWeir 以 GPL-3.0 发布，第三方组件的许可证在设置页的"开源许可"里。会离开本机的数据见[隐私说明](https://github.com/openweir/app-desktop/blob/v{{version}}/PRIVACY.md)。
+OpenWeir 以 GPL-3.0 发布，第三方组件的许可证在设置页的"开源许可"里。会离开本机的数据见[隐私说明](https://github.com/openweir/Solaris/blob/v{{version}}/PRIVACY.md)。

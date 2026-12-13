@@ -26,7 +26,7 @@ pytestmark = pytest.mark.skipif(
 # Answers what the step asks gh: develop's tip, whether the version is released, the previews.
 GH = """#!/usr/bin/env bash
 case "$1 $2" in
-  "api repos/openweir/app-desktop/git/ref/heads/develop") echo "$FAKE_DEVELOP" ;;
+  "api repos/openweir/Solaris/git/ref/heads/develop") echo "$FAKE_DEVELOP" ;;
   "release view") [ -n "$FAKE_RELEASED" ] && echo true || exit 1 ;;
   "release list") echo "$FAKE_LAST_PREVIEW" ;;
   *) echo "unexpected gh $*" >&2; exit 2 ;;
@@ -80,7 +80,7 @@ def run_step(
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "GITHUB_OUTPUT": str(output),
             "GITHUB_STEP_SUMMARY": str(summary),
-            "GITHUB_REPOSITORY": "openweir/app-desktop",
+            "GITHUB_REPOSITORY": "openweir/Solaris",
             "HEAD_SHA": HEAD,
             "VERSION": "0.1.0",
             "FAKE_DEVELOP": develop,

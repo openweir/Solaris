@@ -2,7 +2,7 @@
 # started by openweir.socket and at boot, holding the tunnel for the user who owns it.
 [Unit]
 Description=OpenWeir service
-Documentation=https://github.com/openweir/app-desktop
+Documentation=https://github.com/openweir/Solaris
 # -system serves exactly the one socket systemd passes.
 Requires=openweir.socket
 # Stopped before the network and systemd-resolved at shutdown, so that -cleanup still finds

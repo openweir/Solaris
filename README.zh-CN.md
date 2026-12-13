@@ -11,11 +11,11 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
 <p align="center">
-  <a href="https://github.com/openweir/app-desktop/releases">下载</a> ·
+  <a href="https://github.com/openweir/Solaris/releases">下载</a> ·
   <a href="#原生系统集成">产品特点</a> ·
   <a href="docs/usage.md">使用指南</a> ·
   <a href="PRIVACY.md">隐私说明</a> ·
-  <a href="https://github.com/openweir/app-desktop/issues">反馈问题</a> ·
+  <a href="https://github.com/openweir/Solaris/issues">反馈问题</a> ·
   <a href="docs/development.md">开发文档</a>
 </p>
 
@@ -89,7 +89,7 @@ EasyTier** 网络，通过分流规则访问网络中的设备。
 
 ## 下载与安装
 
-从 [GitHub Releases](https://github.com/openweir/app-desktop/releases) 获取安装包：
+从 [GitHub Releases](https://github.com/openweir/Solaris/releases) 获取安装包：
 
 | 支持的平台 | 安装包 |
 | --- | --- |
@@ -101,7 +101,7 @@ EasyTier** 网络，通过分流规则访问网络中的设备。
 
 - **macOS**：打开 DMG，把 OpenWeir 拖入「应用程序」；首次连接时按提示允许网络扩展和 VPN 配置。
 - **Windows**：运行安装程序并允许管理员授权。
-- **Linux**：Linux 版目前随[预览版](https://github.com/openweir/app-desktop/releases)发布，没有签名：先用 `SHA256SUMS` 核对，
+- **Linux**：Linux 版目前随[预览版](https://github.com/openweir/Solaris/releases)发布，没有签名：先用 `SHA256SUMS` 核对，
   再用 `sudo apt install ./OpenWeir-<版本>-linux-x64-unsigned.deb` 或 `sudo dnf install ./OpenWeir-<版本>-linux-x64-unsigned.rpm`
   安装（arm64 同理）。安装包会启动后台服务，之后从应用菜单打开 OpenWeir。GNOME 上要装 AppIndicator 扩展才有托盘图标；
   没有托盘时，关闭窗口即退出 OpenWeir。
@@ -118,7 +118,7 @@ OpenWeir 不收集使用统计，也不会自动上传日志或崩溃报告。�
 
 ## 支持与开发
 
-- 使用问题与功能建议：[GitHub Issues](https://github.com/openweir/app-desktop/issues)。
+- 使用问题与功能建议：[GitHub Issues](https://github.com/openweir/Solaris/issues)。
 - 安装、连接、备份与常见问题：[使用指南](docs/usage.md)。
 - 从源码构建、运行测试和参与开发：[开发文档](docs/development.md)。
 

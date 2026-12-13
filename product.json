@@ -2,7 +2,7 @@
   "displayName": "OpenWeir",
   "productId": "openweir",
   "bundleId": "org.openweir.app",
-  "repository": "openweir/app-desktop",
+  "repository": "openweir/Solaris",
   "urlSchemes": ["openweir", "clash", "mihomo", "clashmeta"],
   "windows": {
     "serviceName": "OpenWeirService",

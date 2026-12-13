@@ -20,7 +20,7 @@ Windows 安装器采用自定义 Win32 界面（D39），由 MSVC 编译为 NSIS
 
 ## 1. 发布物
 
-每个版本是 GitHub 仓库 `openweir/app-desktop` 的一个 Release，由发布工作流创建。界面只认下面这套约定，发布工作流
+每个版本是 GitHub 仓库 `openweir/Solaris` 的一个 Release，由发布工作流创建。界面只认下面这套约定，发布工作流
 必须照此命名：
 
 | 项目 | 约定 |
@@ -149,7 +149,7 @@ GitHub 把正文里的换行原样显示，所以模板的段落不折行；除 
 代码在 `src/openweir/update/`：`releases.py` 读 GitHub、`download.py` 下载与校验和、`signature.py` 校验签名，
 `viewmodels/about.py` 是设置页「关于」分组的 ViewModel。
 
-- **来源**：`GET https://api.github.com/repos/openweir/app-desktop/releases/latest`，不需要认证。请求头
+- **来源**：`GET https://api.github.com/repos/openweir/Solaris/releases/latest`，不需要认证。请求头
   `Accept: application/vnd.github+json`、`X-GitHub-Api-Version: 2022-11-28`、`User-Agent: openweir/<版本>`。
   这个接口只返回最新的正式发布，跳过草稿和预发布；仓库还没有任何发布时它回 404，界面当作已是最新版本。
   未认证的请求每个 IP 每小时 60 次，自动检查一天最多几次，够用；超限时 GitHub 回 403 或 429，界面显示

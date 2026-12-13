@@ -170,7 +170,7 @@ def test_ci_computes_the_version_once() -> None:
         assert step["env"]["VERSION"] == source, (workflow, job)
         # Set before the project is installed, so the installed metadata carries it.
         assert steps.index(step) < steps.index(_step(steps, "uv sync --frozen")), (workflow, job)
-    for job in ("preview", "release"):
+    for job in ("release",):
         assert ci[job]["with"]["version"] == "${{ needs.changes.outputs.version }}"
     for workflow in ("prerelease.yml", "release.yml"):
         assert _load(workflow)["on"]["workflow_call"]["inputs"]["version"]["required"] == "true"
@@ -185,7 +185,6 @@ def test_ci_publishes_as_its_last_jobs() -> None:
     a tag push, so they run this commit's copy of the workflow."""
     jobs = _load("ci.yml")["jobs"]
     for job, workflow, branch in [
-        ("preview", "prerelease.yml", "develop"),
         ("release", "release.yml", "main"),
         ("remove-previews", "remove-previews.yml", "main"),
     ]:

@@ -8,7 +8,7 @@
 -->
 <policyconfig>
   <vendor>OpenWeir</vendor>
-  <vendor_url>https://github.com/openweir/app-desktop</vendor_url>
+  <vendor_url>https://github.com/openweir/Solaris</vendor_url>
   <icon_name>org.openweir.app</icon_name>
 
   <action id="org.openweir.app.take-over">

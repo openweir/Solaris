@@ -11,11 +11,11 @@
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/openweir/app-desktop/releases">Download</a> ·
+  <a href="https://github.com/openweir/Solaris/releases">Download</a> ·
   <a href="#native-system-integration">Features</a> ·
   <a href="docs/usage.md">User guide</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
-  <a href="https://github.com/openweir/app-desktop/issues">Report an issue</a> ·
+  <a href="https://github.com/openweir/Solaris/issues">Report an issue</a> ·
   <a href="docs/development.md">Development</a>
 </p>
 
@@ -81,7 +81,7 @@ Traffic can also leave through a **Cloudflare WARP or VPN Gate** chained exit be
 
 ## Download and install
 
-Get the installers from [GitHub Releases](https://github.com/openweir/app-desktop/releases):
+Get the installers from [GitHub Releases](https://github.com/openweir/Solaris/releases):
 
 | Platform | Installer |
 | --- | --- |
@@ -93,7 +93,7 @@ Get the installers from [GitHub Releases](https://github.com/openweir/app-deskto
 
 - **macOS**: open the DMG and drag OpenWeir to Applications; on the first connection, allow the network extension and VPN configuration when asked.
 - **Windows**: run the installer and allow administrator access.
-- **Linux**: Linux packages are published with the [preview releases](https://github.com/openweir/app-desktop/releases) for now, unsigned: check them against `SHA256SUMS`, then install with `sudo apt install ./OpenWeir-<version>-linux-x64-unsigned.deb` or `sudo dnf install ./OpenWeir-<version>-linux-x64-unsigned.rpm` (`arm64` likewise). The package starts a background service; open OpenWeir from the applications menu. On GNOME the tray icon needs the AppIndicator extension; without a tray, closing the window quits OpenWeir.
+- **Linux**: Linux packages are published with the [preview releases](https://github.com/openweir/Solaris/releases) for now, unsigned: check them against `SHA256SUMS`, then install with `sudo apt install ./OpenWeir-<version>-linux-x64-unsigned.deb` or `sudo dnf install ./OpenWeir-<version>-linux-x64-unsigned.rpm` (`arm64` likewise). The package starts a background service; open OpenWeir from the applications menu. On GNOME the tray icon needs the AppIndicator extension; without a tray, closing the window quits OpenWeir.
 
 Install locations, the SmartScreen prompt, updating and uninstalling are covered in the [user guide](docs/usage.md#安装). Use `SHA256SUMS` to verify the downloads.
 
@@ -105,7 +105,7 @@ Diagnostic files may contain visited domains, node names or error text, and you 
 
 ## Support and development
 
-- Questions and feature requests: [GitHub Issues](https://github.com/openweir/app-desktop/issues).
+- Questions and feature requests: [GitHub Issues](https://github.com/openweir/Solaris/issues).
 - Installing, connecting, backups and common questions: [user guide](docs/usage.md).
 - Building from source, running tests and contributing: [development guide](docs/development.md).
 

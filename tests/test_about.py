@@ -514,7 +514,7 @@ def test_a_build_without_the_update_key_opens_the_release_page(
     assert prop(about, "updateButton") == "打开下载页"
     assert prop(about, "releaseUrl") == ""  # the button opens the same page
     about.runUpdateAction()
-    assert browsed == ["https://github.com/openweir/app-desktop/releases/tag/v1.1.0"]
+    assert browsed == ["https://github.com/openweir/Solaris/releases/tag/v1.1.0"]
     assert prop(about, "updateState") == "manual"
     assert not (tmp_path / "data" / "updates").exists()
 

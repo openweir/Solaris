@@ -3,7 +3,7 @@
 # answers only /opt/openweir/openweir-ui, and its own executable for root (the pkexec helpers).
 [Unit]
 Description=OpenWeir control socket
-Documentation=https://github.com/openweir/app-desktop
+Documentation=https://github.com/openweir/Solaris
 
 [Socket]
 ListenStream=/run/openweir/control.sock

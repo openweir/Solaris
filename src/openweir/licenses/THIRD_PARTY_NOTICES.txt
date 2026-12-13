@@ -9,7 +9,7 @@ OpenWeir includes the third-party components listed below, each under its own li
 license texts follow the list. Texts that several components share are given once.
 
 Corresponding source code:
-- OpenWeir: https://github.com/openweir/app-desktop/tree/v<version>, the repository's tag for
+- OpenWeir: https://github.com/openweir/Solaris/tree/v<version>, the repository's tag for
   this version (Settings, About).
 - mihomo: the commit of https://github.com/openweir/mihomo that the replace directive in
   that tag's src/core/go.mod pins.

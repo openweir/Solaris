@@ -11,7 +11,7 @@ section: net
 priority: optional
 maintainer: Ember Moth <ember_moth@proton.me>
 vendor: OpenWeir
-homepage: https://github.com/openweir/app-desktop
+homepage: https://github.com/openweir/Solaris
 license: GPL-3.0-only
 description: |-
   mihomo, built into the operating system
