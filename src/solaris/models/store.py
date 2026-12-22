@@ -82,6 +82,15 @@ class ProfileStore:
         with _stored(), self.database.transaction() as connection:
             save_profiles(connection, profiles, self.database.clock())
 
+    def has_cached_config(self) -> bool:
+        """A restored subscription may have a URL but no local content yet."""
+        with _stored(), self.database.reading() as connection:
+            row = connection.execute(
+                "SELECT 1 FROM profile_contents c JOIN profiles p ON p.id = c.profile_id "
+                "WHERE p.deleted_at IS NULL AND c.yaml != '' LIMIT 1"
+            ).fetchone()
+        return row is not None
+
     def read_config(self, profile_id: str) -> str:
         with _stored(), self.database.reading() as connection:
             row = connection.execute(

@@ -51,6 +51,7 @@ class Settings:
     close_action: str = _setting("tray", LOCAL)
     # Mirrors this machine's login item; the system is the record.
     launch_at_login: bool = _setting(False, LOCAL)
+    connect_on_open: bool = _setting(True, LOCAL)
     # The settings page's TUN and system proxy switches (D26): what connecting takes over, as
     # far as the host lets it (TunnelHost.takeover). Both take over this machine's traffic,
     # which another machine must not do on restore.

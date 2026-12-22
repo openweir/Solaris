@@ -199,7 +199,7 @@ def test_launch_at_login(qtbot: QtBot, view_models: ViewModels, login_item: Fake
 
     login_item.fail = True
     settings.setLaunchAtLogin(True)
-    # Windows shows a detail before the request settles; wait for the request instead.
+    # Wait for the system request to finish before checking its error.
     qtbot.waitUntil(lambda: prop(settings, "launchAtLoginAvailable"))
     expected = "无法更改登录时打开：access is denied"  # noqa: RUF001
     assert prop(settings, "launchAtLoginDetail") == expected

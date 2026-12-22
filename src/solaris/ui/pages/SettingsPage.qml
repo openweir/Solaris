@@ -694,6 +694,21 @@ ScrollView {
                         GroupRow {
                             verticalPadding: Theme.space2
 
+                            UiText {
+                                Layout.fillWidth: true
+                                text: qsTr("打开时连接")
+                            }
+
+                            AppSwitch {
+                                value: page.settings.connectOnOpen
+                                Accessible.name: qsTr("打开时连接")
+                                onRequested: on => page.settings.setConnectOnOpen(on)
+                            }
+                        }
+
+                        GroupRow {
+                            verticalPadding: Theme.space2
+
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0

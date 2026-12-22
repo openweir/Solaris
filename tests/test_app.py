@@ -358,6 +358,31 @@ def is_switch(item: QQuickItem) -> bool:
     return item.metaObject().className().startswith("AppSwitch")
 
 
+def test_connect_on_open_switch_is_local_and_independent(qtbot: QtBot, loaded: Loaded) -> None:
+    vm = loaded.view_models
+    vm.shell.setPage("settings")
+    content = loaded.window.contentItem()
+    qtbot.waitUntil(lambda: "打开时连接" in texts(content))
+    label = loaded.item(lambda item: item.property("text") == "打开时连接")
+    row = label.parentItem()
+    while row is not None and not row.metaObject().className().startswith("GroupRow"):
+        row = row.parentItem()
+    assert row is not None
+    switch = find(row, is_switch)
+    assert switch is not None
+    assert switch.isEnabled()
+    assert switch.property("checked")
+    switch.forceActiveFocus()
+    loaded.key(qtbot, Qt.Key.Key_Space)
+    assert not switch.property("checked")
+    saved = DatabaseSettingsStore(vm.library._core.store.database).current
+    assert not saved.connect_on_open
+    assert not saved.launch_at_login
+    loaded.key(qtbot, Qt.Key.Key_Space)
+    assert vm.settings_store.current.connect_on_open
+    assert not loaded.warnings
+
+
 def shown_texts(item: QQuickItem) -> set[str]:
     """Every ``text`` shown under ``item``, leaving out hidden items."""
     found = (i.property("text") for i in find_all(item, lambda _: True))

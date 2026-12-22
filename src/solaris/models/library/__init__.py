@@ -76,6 +76,9 @@ class ProfileLibrary:
         """The library's clock, which dates what it stores."""
         return self._core.clock()
 
+    def has_cached_config(self) -> bool:
+        return self._core.store.has_cached_config()
+
     def snapshot(self) -> ProfileList:
         """The profiles as loaded; call before the asyncio thread starts using the library."""
         return self._core.list
