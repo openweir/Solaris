@@ -106,6 +106,7 @@ tun:
 	// mihomo's DIRECT dial is bound to the veth and leaves through it. The target must be
 	// off the namespace's link: auto-route leaves on-link destinations to the main table.
 	throughTUN(t, engine, target)
+	subscriptionOutsideTUN(t, engine, target, profile)
 	// UDP takes the TUN too, DIRECT and through a node; the TUN stays as the node comes in.
 	udpThroughTUN(t, engine, udp)
 	udpThroughTUNNode(t, engine, udp, outbound, profile)
@@ -218,4 +219,56 @@ func networkState(t *testing.T) string {
 		fmt.Fprintf(&state, "# ip %s\n%s", strings.Join(args, " "), output)
 	}
 	return state.String()
+}
+
+// A failed route must stay failed for other traffic. The single subscription
+// retry alone bypasses the rule, in both owned and file-descriptor TUN mode.
+func subscriptionOutsideTUN(t *testing.T, engine *Engine, target string, profile admission.Profile) {
+	t.Helper()
+	reject := profile
+	reject.Config = []byte(strings.Replace(string(profile.Config), "MATCH,DIRECT", "MATCH,REJECT", 1))
+	if _, err := engine.Reload(reject); err != nil {
+		t.Fatal(err)
+	}
+	request, err := http.NewRequest(http.MethodGet, target, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{Proxy: nil}}
+	if resp, err := client.Do(request); err == nil {
+		resp.Body.Close()
+		t.Fatal("ordinary request should be rejected")
+	}
+	dest, err := netip.ParseAddrPort(request.URL.Host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready, err := engine.OpenSubscription(dest.Addr().String(), uint32(dest.Port()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", ready.LoopbackPort), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := conn.Write(ready.Ticket[:32]); err != nil {
+		t.Fatal(err)
+	}
+	proof := make([]byte, 32)
+	if _, err := io.ReadFull(conn, proof); err != nil || string(proof) != string(ready.Ticket[32:]) {
+		t.Fatalf("handshake: %v", err)
+	}
+	request.Close = true
+	if err := request.Write(conn); err != nil {
+		t.Fatal(err)
+	}
+	response, err := io.ReadAll(conn)
+	if err != nil || !strings.Contains(string(response), "through-tun") {
+		t.Fatalf("direct retry: %q, %v", response, err)
+	}
+	if _, err := engine.Reload(profile); err != nil {
+		t.Fatal(err)
+	}
 }

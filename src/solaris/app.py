@@ -202,7 +202,7 @@ def main(
     view_models = compose(
         host,
         store,
-        fetcher or UrlFetcher(),
+        fetcher or UrlFetcher(host=host),
         appearance=Appearance(resolve_mode(appearance or stored_appearance(settings))),
         settings=settings,
         login_item=login_item or default_login_item(),

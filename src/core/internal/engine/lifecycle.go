@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net"
@@ -91,6 +92,7 @@ func (e *Engine) Start(profile admission.Profile) (*controlpb.CompositionReport,
 		e.setState(controlpb.RunState_RUN_STATE_FAILED, err)
 		return nil, fmt.Errorf("%w: %w", ErrApplyFailed, err)
 	}
+	e.subContext, e.subCancel = context.WithCancel(context.Background())
 	e.setState(controlpb.RunState_RUN_STATE_RUNNING, nil)
 	return admitted.report, nil
 }
@@ -244,6 +246,11 @@ func idleConfig() (*config.Config, error) {
 // teardown takes the running configuration down. executor.Shutdown alone is meant for
 // process exit: it closes the TUN but leaves the ports, DNS server and providers.
 func (e *Engine) teardown() {
+	if e.subCancel != nil {
+		e.subCancel()
+		e.subWait.Wait()
+		e.subCancel = nil
+	}
 	e.geo.reset()
 	e.setEntries(nil)
 	e.clearTCPDelays()

@@ -1,7 +1,7 @@
 """Download a subscription and read a local config into the text the service validates.
 
 Downloads use urllib on a worker thread so the asyncio loop stays responsive; urllib
-follows the system proxy settings, as other subscription clients do.
+tries the system route first. A direct fallback counts against the same retry limit.
 """
 
 from __future__ import annotations
@@ -10,18 +10,22 @@ import asyncio
 import base64
 import contextlib
 import hashlib
+import hmac
 import http.client
 import re
+import socket
+import ssl
 import unicodedata
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from email.message import Message
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from solaris import __version__
+from solaris.host.base import HostError, TunnelHost
 from solaris.models.profiles import ProfileError, Usage
 from solaris.product import PRODUCT_ID
 from solaris.protocol.frame import MAX_REQUEST_BYTES
@@ -29,6 +33,7 @@ from solaris.protocol.frame import MAX_REQUEST_BYTES
 # Providers serve Clash YAML to user agents that name a Clash core.
 USER_AGENT = f"{PRODUCT_ID}/{__version__} clash.meta"
 TIMEOUT_S = 30.0
+_IMPORT_DELAYS = (0.5, 1.0, 2.0)
 # Start and Reload carry the whole config in one request frame.
 MAX_CONFIG_BYTES = MAX_REQUEST_BYTES - 1024 * 1024
 _USAGE_KEYS = ("upload", "download", "total", "expire")
@@ -87,6 +92,8 @@ class NotModified:
 
 
 class Fetcher(Protocol):
+    async def fetch_for_import(self, url: str) -> Download: ...
+
     async def fetch(self, url: str) -> Download: ...
 
     async def fetch_if_changed(self, url: str, etag: EntityTag) -> Download | NotModified: ...
@@ -226,26 +233,174 @@ def node_links(text: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _retryable(error: ProfileError) -> bool:
+    cause = error.__cause__
+    if isinstance(cause, urllib.error.HTTPError):
+        return cause.code in (502, 504)
+    if isinstance(cause, urllib.error.URLError):
+        cause = cause.reason
+    # urllib wraps an HTTPS proxy's CONNECT response in OSError.
+    if isinstance(cause, OSError) and str(cause).startswith("Tunnel connection failed: "):
+        return str(cause).startswith(
+            ("Tunnel connection failed: 502 ", "Tunnel connection failed: 504 ")
+        )
+    if isinstance(cause, ssl.SSLCertVerificationError):
+        return False
+    return error.code == "download_failed" and (
+        cause is None or isinstance(cause, (OSError, http.client.HTTPException))
+    )
+
+
+class _SystemRoute(urllib.request.ProxyHandler):
+    """Remember the route of the current hop, including redirects and bypass rules."""
+
+    proxied = False
+
+    def http_request(self, request: urllib.request.Request) -> urllib.request.Request:
+        self.proxied = False
+        return request
+
+    https_request = http_request
+
+    def proxy_open(self, req: urllib.request.Request, proxy: str, type: str) -> Any:
+        original = req.host
+        result = super().proxy_open(req, proxy, type)
+        self.proxied = req.has_proxy() or req.host != original
+        return result
+
+
+class _CoreRoute(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
+    """Keep HTTP and TLS in urllib. Replace only the socket used to reach each host."""
+
+    def __init__(self, host: TunnelHost, loop: asyncio.AbstractEventLoop, timeout: float) -> None:
+        urllib.request.HTTPSHandler.__init__(self)
+        self.host = host
+        self.loop = loop
+        self.timeout = timeout
+
+    def _connect(self, name: str, port: int) -> socket.socket:
+        opening = asyncio.run_coroutine_threadsafe(
+            self.host.open_subscription(name.encode("idna").decode("ascii"), port), self.loop
+        )
+        try:
+            endpoint, ticket = opening.result(timeout=self.timeout)
+        except (HostError, TimeoutError) as error:
+            opening.cancel()
+            raise OSError("could not open a direct subscription connection") from error
+        if len(ticket) != 64 or not 0 < endpoint <= 65535:
+            raise OSError("invalid subscription endpoint")
+        sock = socket.create_connection(("127.0.0.1", endpoint), self.timeout)
+        try:
+            sock.sendall(ticket[:32])
+            proof = bytearray()
+            while len(proof) < 32:
+                chunk = sock.recv(32 - len(proof))
+                if not chunk:
+                    raise OSError("direct subscription connection failed")
+                proof.extend(chunk)
+            if not hmac.compare_digest(proof, ticket[32:]):
+                raise OSError("unexpected subscription endpoint")
+            return sock
+        except BaseException:
+            sock.close()
+            raise
+
+    def http_open(self, req: urllib.request.Request) -> Any:
+        dial = self._connect
+        secure = req.type == "https"
+
+        class DirectConnection(http.client.HTTPConnection):
+            default_port = 443 if secure else 80
+
+            def connect(self) -> None:
+                sock = dial(self.host, self.port)
+                if secure:
+                    try:
+                        sock = ssl.create_default_context().wrap_socket(
+                            sock, server_hostname=self.host
+                        )
+                    except BaseException:
+                        sock.close()
+                        raise
+                self.sock = sock
+
+        return self.do_open(DirectConnection, req)
+
+    https_open = http_open
+
+
 class UrlFetcher:
-    def __init__(self, *, timeout_s: float = TIMEOUT_S, max_bytes: int = MAX_CONFIG_BYTES) -> None:
+    def __init__(
+        self,
+        *,
+        timeout_s: float = TIMEOUT_S,
+        max_bytes: int = MAX_CONFIG_BYTES,
+        host: TunnelHost | None = None,
+    ) -> None:
         self._timeout_s = timeout_s
         self._max_bytes = max_bytes
+        self._host = host
+
+    async def fetch_for_import(self, url: str) -> Download:
+        response = await self._download(check_url(url), None, importing=True)
+        assert isinstance(response, Download)
+        return response
 
     async def fetch(self, url: str) -> Download:
-        response = await asyncio.to_thread(self._fetch, check_url(url), None)
+        response = await self._download(check_url(url), None)
         assert isinstance(response, Download)
         return response
 
     async def fetch_if_changed(self, url: str, etag: EntityTag) -> Download | NotModified:
-        return await asyncio.to_thread(self._fetch, check_url(url), etag)
+        return await self._download(check_url(url), etag)
 
-    def _fetch(self, url: str, etag: EntityTag | None) -> Download | NotModified:
+    async def _download(
+        self, url: str, etag: EntityTag | None, *, importing: bool = False
+    ) -> Download | NotModified:
+        # Count individual attempts, not pairs of system and direct requests.
+        direct: list[urllib.request.BaseHandler] | None = None
+        limit = len(_IMPORT_DELAYS) if importing else 1
+        attempt = 0
+        while True:
+            route = None
+            if direct is None:
+                route = await asyncio.to_thread(_SystemRoute)
+                handlers: list[urllib.request.BaseHandler] = [route]
+            else:
+                handlers = direct
+            try:
+                # Each attempt starts at the original URL with fresh redirect and auth state.
+                return await asyncio.to_thread(self._fetch, url, etag, handlers)
+            except ProfileError as error:
+                if attempt >= limit or not _retryable(error):
+                    raise
+                direct = await self._direct_route(route.proxied) if route else None
+                if not importing and not direct:
+                    raise
+            # Switch routes immediately on the first failure. Back off on an
+            # unstable plain connection and before further attempts on either route.
+            if importing and (attempt or direct is None):
+                await asyncio.sleep(_IMPORT_DELAYS[attempt])
+            attempt += 1
+
+    async def _direct_route(self, proxied: bool) -> list[urllib.request.BaseHandler] | None:
+        handlers: list[urllib.request.BaseHandler] = [urllib.request.ProxyHandler({})]
+        host = self._host
+        if host is not None:
+            with contextlib.suppress(HostError):
+                status = await host.get_status()
+                if status.state == "running" and status.tun_enabled:
+                    handlers.append(_CoreRoute(host, asyncio.get_running_loop(), self._timeout_s))
+                    return handlers
+        return handlers if proxied else None
+
+    def _fetch(
+        self, url: str, etag: EntityTag | None, handlers: list[urllib.request.BaseHandler]
+    ) -> Download | NotModified:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        opener = (
-            urllib.request.build_opener(_ConditionalRequest(etag))
-            if etag
-            else urllib.request.build_opener()
-        )
+        if etag:
+            handlers.append(_ConditionalRequest(etag))
+        opener = urllib.request.build_opener(*handlers)
         try:
             with opener.open(request, timeout=self._timeout_s) as response:
                 if response.status == 206:

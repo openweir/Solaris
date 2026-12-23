@@ -587,6 +587,10 @@ class TunnelHost(Protocol):
         Cloudflare's text when registration fails."""
         ...
 
+    async def open_subscription(self, host: str, port: int) -> tuple[int, bytes]:
+        """One direct connection from the running core for a subscription retry."""
+        ...
+
     async def list_vpngate(self, via: str) -> list[VpnGateServer]:
         """VPN Gate's TCP OpenVPN servers, best score first, fetched through the running
         configuration's group ``via`` (its name; docs/exits.md §5.2). Raises

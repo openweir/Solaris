@@ -107,6 +107,7 @@ tun: {stack: %s, dns-hijack: [%s]}
 	}
 	requireTUNDescriptors(t, 2) // the host's and mihomo's duplicate
 	throughTUN(t, engine, target)
+	subscriptionOutsideTUN(t, engine, target, profile)
 	if addresses := lookupThroughTUN(t, "through-tun.test"); len(addresses) != 1 || addresses[0] != address.Hostname() {
 		t.Fatalf("the TUN's DNS address answered %v", addresses)
 	}

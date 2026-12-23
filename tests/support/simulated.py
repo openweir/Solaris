@@ -778,6 +778,10 @@ class SimulatedHost:
             registered_at_unix_ms=1_793_318_400_000,
         )
 
+    async def open_subscription(self, host: str, port: int) -> tuple[int, bytes]:
+        """One direct connection from the running core for a subscription retry."""
+        raise HostError("unsupported_method", "no direct socket in the simulated host")
+
     async def list_vpngate(self, via: str) -> list[VpnGateServer]:
         # A fixed made-up list; the real one comes from VPN Gate (docs/exits.md §5.2).
         if not self._running:
@@ -1135,6 +1139,9 @@ class SimulatedFetcher:
         self.requests: list[str] = []
 
     async def fetch_if_changed(self, url: str, etag: EntityTag) -> Download:
+        return await self.fetch(url)
+
+    async def fetch_for_import(self, url: str) -> Download:
         return await self.fetch(url)
 
     async def fetch(self, url: str) -> Download:
