@@ -258,12 +258,13 @@ def test_hidden_and_let_go_the_window_still_asks_and_opens_links(
         release(loaded)
         assert pages(window) == set()
 
-    # An install link: the import form, filled in.
+    # An install link: the confirmation appears on the rebuilt page.
     hide()
     view_models.open_link("solaris://install-config?url=https%3A%2F%2Fsub.example.com%2Fa")
     assert window.isVisible()
     assert view_models.shell.property("currentPage") == "profiles"
-    assert loaded.item(lambda item: item.property("text") == LINK)
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认添加")
+    loaded.key(qtbot, Qt.Key.Key_Escape)
 
     # The tray's 退出 Solaris, when the tunnel does not go down: the window asks.
     async def unresponsive() -> None:

@@ -17,8 +17,8 @@ Solaris 是网络代理客户端。它没有账户，不收集使用数据，不
 | iCloud 备份（仅 macOS） | Apple（CloudKit） | 只在你开启时：备份快照（见下面的"备份"）存进你自己 iCloud 账户的私有数据库 |
 | Google Drive 备份 | Google（`accounts.google.com`、`oauth2.googleapis.com`、`www.googleapis.com`） | 只在你登录后：登录时浏览器打开 Google 的授权页；之后界面以当前用户身份、跟随系统代理设置，换取访问令牌，读取账户的邮箱，把备份快照存进你自己 Google 云端硬盘里本应用专属的隐藏目录。退出登录时向 Google 撤销授权 |
 
-GitHub、Cloudflare、VPN Gate、组网服务、Apple 和 Google 收到数据后如何处理，适用它们各自的隐私政策。点击网页上的"一键导入"链接只会在 Solaris 里预填订阅
-链接和名称，由你确认后才下载。
+GitHub、Cloudflare、VPN Gate、组网服务、Apple 和 Google 收到数据后如何处理，适用它们各自的隐私政策。点击网页上的"一键导入"链接后，Solaris 会显示订阅名称（如有）和来源站点。
+只有你确认添加或更新后才会下载订阅。
 
 ## 本机保存的数据
 

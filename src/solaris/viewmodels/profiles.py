@@ -22,7 +22,7 @@ from solaris.models.library import (
     Routing,
     Updated,
 )
-from solaris.models.profiles import Profile, ProfileList
+from solaris.models.profiles import Profile, ProfileError, ProfileList
 from solaris.models.routing import MODE_PLAN, MODE_PROFILE
 from solaris.models.subscription import web_link
 from solaris.viewmodels.common.async_runner import AsyncRunner
@@ -153,7 +153,9 @@ class ProfilesViewModel(QObject):
     overrideSaved = Signal()  # the host accepted the override and it is stored
     routingChanged = Signal()  # the pool or the profile in use may have changed
     routingRequested = Signal()  # 使用它的规则: the view goes to the routing page
-    importPrefilled = Signal()  # an install link filled in the import form; the view opens it
+    installRequested = Signal()
+    installFinished = Signal(str)
+    importPrefilled = Signal()  # edit a failed import in the full form
     editOpened = Signal()
     editSaved = Signal()
 
@@ -173,6 +175,8 @@ class ProfilesViewModel(QObject):
         self._updating: set[str] = set()
         self._importing = False
         self._import_error = ""
+        self._install: tuple[str, str, str] | None = None
+        self._install_error = ""
         self._prefill_url = ""
         self._prefill_name = ""
         self._edit_target = ""
@@ -683,6 +687,97 @@ class ProfilesViewModel(QObject):
 
         self._runner.submit(action, imported, failed)
 
+    def requestInstall(self, url: str, name: str) -> None:
+        """Never replace the target of a confirmation already on screen."""
+        if self._importing or self._install is not None:
+            return
+        existing = next(
+            (p for p in self._list.profiles if p.is_subscription and p.url == url), None
+        )
+        self._install = (url, existing.name if existing else name, existing.id if existing else "")
+        self._install_error = self._error = ""
+        self.changed.emit()
+        self.installRequested.emit()
+
+    @Property("QVariantMap", notify=changed)  # pyright: ignore[reportArgumentType]
+    def installDetails(self) -> dict[str, Any]:
+        if self._install is None:
+            return {}
+        url, name, profile_id = self._install
+        parts = urlsplit(url)
+        host = (parts.hostname or "").encode("idna").decode("ascii")
+        if ":" in host:
+            host = f"[{host}]"
+        port = f":{parts.port}" if parts.port else ""
+        return {
+            "origin": f"{parts.scheme}://{host}{port}",
+            "name": name,
+            "update": bool(profile_id),
+            "busy": self._importing or profile_id in self._updating,
+            "error": self._install_error,
+        }
+
+    @Slot()
+    def cancelInstall(self) -> None:
+        if not self._importing:
+            self._install = None
+            self._install_error = ""
+            self.changed.emit()
+
+    @Slot()
+    def editInstall(self) -> None:
+        if self._install is None or self._importing:
+            return
+        url, name, profile_id = self._install
+        self.cancelInstall()
+        if profile_id:
+            self.editProfile(profile_id)
+        else:
+            self.prefillImport(url, name)
+
+    @Slot()
+    def confirmInstall(self) -> None:
+        if self._install is None or self._importing:
+            return
+        url, name, profile_id = self._install
+        if profile_id in self._updating:
+            return
+        self._importing = True
+        self._install_error = ""
+        self.changed.emit()
+
+        async def install() -> Updated:
+            if profile_id:
+                current = await self._library.current()
+                if current.get(profile_id).url != url:
+                    raise ProfileError("unknown_profile", "subscription changed")
+                return await self._library.profiles.update(profile_id)
+            profiles = await self._library.profiles.import_url(url, name)
+            return Updated(profiles, True, True)
+
+        def done(update: Updated) -> None:
+            self._importing = False
+            self._install = None
+            self._updated(update)
+            profile = next((p for p in update.profiles.profiles if p.url == url), None)
+            if profile is not None and profile.unread:
+                message = self.tr("已保存，连接时校验")
+            else:
+                message = self.tr("订阅已更新") if profile_id else self.tr("订阅已添加")
+            self.installFinished.emit(message)
+
+        def failed(error: BaseException) -> None:
+            self._importing = False
+            # The transport error can contain the path and query of the subscription.
+            if isinstance(error, ProfileError) and error.code == "download_failed":
+                error = ProfileError(error.code, "")
+            self._install_error = failure_text(error)
+            self.changed.emit()
+            if profile_id:
+                self._runner.submit(self._library.current(), self._loaded)
+
+        self._runner.submit(install(), done, failed)
+
     @Property(str, notify=changed)
     def prefillUrl(self) -> str:
         return self._prefill_url
@@ -693,9 +788,7 @@ class ProfilesViewModel(QObject):
 
     @Slot(str, str)
     def prefillImport(self, url: str, name: str) -> None:
-        """An install link names a subscription (docs/release.md §7): the view opens the
-        import form with it filled in, and the user imports from there. Ignored while an
-        import runs."""
+        """Open the editable form after an unsuccessful link import."""
         if self._importing:
             return
         self._prefill_url, self._prefill_name = url, name

@@ -112,8 +112,19 @@ ScrollView {
             profileDialog.close()
         }
 
-        // An install link (docs/release.md §7): the form, filled in, for the user to check.
+        function onInstallRequested() {
+            notice.stop()
+            installDialog.show(linkButton)
+        }
+
+        function onInstallFinished(message: string) {
+            installDialog.close()
+            notice.message = message
+            notice.restart()
+        }
+
         function onImportPrefilled() {
+            autoUpdate.setInterval(true, 0)
             urlField.text = page.profiles.prefillUrl
             nameField.text = page.profiles.prefillName
             page.openImport()
@@ -142,7 +153,7 @@ ScrollView {
             Layout.leftMargin: Theme.pageX
             Layout.rightMargin: Theme.pageX
             title: qsTr("订阅")
-            detail: page.profiles.summary
+            detail: notice.running && !page.profiles.hasError ? notice.message : page.profiles.summary
             detailColor: page.profiles.hasError ? Theme.danger : Theme.textMuted
 
             AppButton {
@@ -678,6 +689,89 @@ ScrollView {
             destructive: true
             onTriggered: page.profiles.requestRemove(profileMenu.profileId)
         }
+    }
+
+    Timer {
+        id: notice
+
+        property string message
+        interval: 3500
+    }
+
+    AppDialog {
+        id: installDialog
+
+        readonly property var details: page.profiles.installDetails
+        readonly property bool updating: details.update ?? false
+        readonly property bool busy: details.busy ?? false
+        readonly property bool failed: !!details.error
+        property bool editing: false
+
+        title: updating ? qsTr("更新已有订阅？") : qsTr("添加订阅？")
+        defaultButton: installButton
+        closePolicy: page.profiles.importing ? Popup.NoAutoClose : Popup.CloseOnEscape
+        onRejected: page.profiles.cancelInstall()
+        onClosed: {
+            if (editing) {
+                editing = false
+                page.profiles.editInstall()
+            }
+        }
+        Component.onCompleted: {
+            if (details.origin)
+                show(linkButton)
+        }
+
+        AccessibleText {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: installDialog.details.name ?? ""
+            role: Theme.type.labelMd
+            elide: Text.ElideMiddle
+        }
+
+        AccessibleText {
+            Layout.fillWidth: true
+            text: installDialog.details.origin ?? ""
+            color: Theme.textSecondary
+            role: Theme.type.bodySm
+            wrapMode: Text.WrapAnywhere
+        }
+
+        AccessibleText {
+            Layout.fillWidth: true
+            visible: installDialog.failed
+            text: installDialog.details.error ?? ""
+            color: Theme.danger
+            role: Theme.type.bodySm
+            wrapMode: Text.Wrap
+            maximumLineCount: 4
+            elide: Text.ElideRight
+        }
+
+        buttons: [
+            AppButton {
+                visible: installDialog.failed
+                text: qsTr("编辑")
+                onClicked: {
+                    installDialog.editing = true
+                    installDialog.close()
+                }
+            },
+            AppButton {
+                text: qsTr("取消")
+                enabled: !page.profiles.importing
+                onClicked: installDialog.reject()
+            },
+            AppButton {
+                id: installButton
+
+                text: installDialog.busy ? qsTr("正在下载…") : installDialog.failed ? qsTr("重试") : installDialog.updating ? qsTr("确认更新") : qsTr("确认添加")
+                variant: "primary"
+                enabled: !installDialog.busy
+                onClicked: page.profiles.confirmInstall()
+            }
+        ]
     }
 
     ConfirmDialog {

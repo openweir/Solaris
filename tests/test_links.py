@@ -1,5 +1,5 @@
 """Install links (docs/release.md §7): parsing every scheme, the ways a link arrives, and the
-import form it fills in."""
+confirmation before downloading."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QUrl
+from PySide6.QtCore import QCoreApplication, Qt, QUrl
 from PySide6.QtGui import QFileOpenEvent
 from pytestqt.qtbot import QtBot
 
@@ -24,6 +24,7 @@ from solaris.desktop.links import (
     is_link,
     parse,
 )
+from solaris.models.profiles import ProfileError
 from solaris.models.store import ProfileStore
 from solaris.viewmodels.composition import ViewModels, compose
 from tests.support.releases import offline_updater
@@ -60,7 +61,13 @@ def test_parse(link: str, parsed: tuple[str]) -> None:
         f"https://install-config?url={ENCODED}",  # another scheme
         f"solaris://import?url={ENCODED}",  # another action
         f"solaris://install-config/more?url={ENCODED}",
-        "solaris://install-config?name=only",  # no url
+        "solaris://install-config?name=only",
+        "solaris://install-config?url=https://[bad",
+        "solaris://install-config?url=https://example.org:99999/sub",
+        "solaris://install-config?url=https://user@example.org/sub",
+        "solaris://install-config?url=https://example.org%5Csub",
+        "solaris://install-config?url=https://host%2540example.org/sub",
+        "solaris://[invalid",
         f"solaris://install-config?url={ENCODED}&url={ENCODED}",  # two
         "solaris://install-config?url=file%3A%2F%2F%2Fetc%2Fpasswd",
         "solaris://install-config?url=javascript%3Aalert(1)",
@@ -201,15 +208,16 @@ def built(qtbot: QtBot, tmp_path: Path) -> Iterator[ViewModels]:
 
 
 @pytest.mark.parametrize("scheme", SCHEMES)
-def test_a_link_fills_in_the_import_form(qtbot: QtBot, built: ViewModels, scheme: str) -> None:
+def test_a_link_requires_confirmation(qtbot: QtBot, built: ViewModels, scheme: str) -> None:
     shown: list[bool] = []
     built.desktop.showWindowRequested.connect(lambda: shown.append(True))
-    with qtbot.waitSignal(built.profiles.importPrefilled):
+    with qtbot.waitSignal(built.profiles.installRequested):
         built.open_link(f"{scheme}://install-config?url={ENCODED}&name=%E6%9C%BA%E5%9C%BA")
     assert shown == [True]
     assert built.shell.currentPage == "profiles"
-    assert built.profiles.property("prefillUrl") == SUBSCRIPTION
-    assert built.profiles.property("prefillName") == "机场"
+    details = built.profiles.property("installDetails")
+    assert (details["origin"], details["name"]) == ("https://sub.example.com", "机场")
+    assert "token" not in str(details)
     assert not built.profiles.property("hasError")
 
 
@@ -220,16 +228,84 @@ def test_an_unknown_link_says_so(qtbot: QtBot, built: ViewModels) -> None:
     assert built.profiles.property("hasError")
 
 
-def test_the_form_opens_filled_in(qtbot: QtBot, loaded: Loaded) -> None:
-    view_models = loaded.view_models
-    view_models.open_link(f"clash://install-config?url={ENCODED}&name=Mine")
-    root = loaded.window.contentItem()
+def test_confirmation_adds_once_and_repeated_links_update(qtbot: QtBot, loaded: Loaded) -> None:
+    vm = loaded.view_models
+    fetcher = vm.library.profiles._fetcher
+    assert isinstance(fetcher, SimulatedFetcher)
+    link = f"clash://install-config?url={ENCODED}&name=Mine"
+    vm.open_link(link)
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认添加")
+    assert loaded.overlay_items(lambda i: i.property("text") == "https://sub.example.com")
+    assert not loaded.overlay_items(lambda i: i.property("text") == SUBSCRIPTION)
+    vm.open_link("solaris://install-config?url=https://different.example/")
+    assert not fetcher.requests
+    loaded.key(qtbot, Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: not vm.profiles.property("installDetails"))
+    assert len(vm.library.snapshot().profiles) == 4
+    profile = vm.library.snapshot().profiles[-1]
+    assert (profile.name, profile.url) == ("Mine", SUBSCRIPTION)
+    assert fetcher.requests == [SUBSCRIPTION]
+    assert loaded.item(lambda i: i.property("text") == "订阅已添加")
+    vm.open_link(link.replace("Mine", "Changed"))
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认更新")
+    assert vm.profiles.property("installDetails")["name"] == "Mine"
+    loaded.key(qtbot, Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: not vm.profiles.property("importing"))
+    assert len(vm.library.snapshot().profiles) == 4
+    assert vm.library.snapshot().get(profile.id).name == "Mine"
+    assert fetcher.requests == [SUBSCRIPTION, SUBSCRIPTION]
+    assert loaded.item(lambda i: i.property("text") == "订阅已更新")
+    assert not loaded.warnings
 
-    def field(text: str) -> object:
-        return find(root, lambda i: kind(i) == "AppTextField" and i.property("text") == text)
 
-    qtbot.waitUntil(lambda: field(SUBSCRIPTION) is not None)
-    assert field("Mine") is not None
-    assert loaded.focused_text() == SUBSCRIPTION
-    # Nothing was imported: the user checks the link and presses 导入.
-    assert len(view_models.library.snapshot().profiles) == 3
+def test_cancel_keeps_manual_draft_and_makes_no_request(qtbot: QtBot, loaded: Loaded) -> None:
+    vm = loaded.view_models
+    vm.shell.setPage("profiles")
+    vm.profiles.prefillImport("https://draft.example", "draft")
+    vm.open_link(f"solaris://install-config?url={ENCODED}")
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认添加")
+    loaded.key(qtbot, Qt.Key.Key_Escape)
+    assert not vm.profiles.property("installDetails")
+    assert loaded.item(lambda i: i.property("text") == "https://draft.example" and i.isVisible())
+    fetcher = vm.library.profiles._fetcher
+    assert isinstance(fetcher, SimulatedFetcher)
+    assert not fetcher.requests
+
+
+@pytest.mark.parametrize("edit", [True, False])
+def test_import_failure_keeps_retry_and_edit(qtbot: QtBot, loaded: Loaded, edit: bool) -> None:
+    vm = loaded.view_models
+    fetcher = vm.library.profiles._fetcher
+    assert isinstance(fetcher, SimulatedFetcher)
+    fetcher.error = (
+        ProfileError("http_error", "HTTP 403")
+        if edit
+        else ProfileError("download_failed", "/subscribe?token=secret")
+    )
+    vm.open_link(f"mihomo://install-config?url={ENCODED}&name=Mine")
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认添加")
+    loaded.key(qtbot, Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: bool(vm.profiles.property("installDetails")["error"]))
+    message = vm.profiles.property("installDetails")["error"]
+    assert "403" in message if edit else message == "下载失败"
+    assert len(vm.library.snapshot().profiles) == 3
+    fetcher.error = None
+    text = "编辑" if edit else "重试"
+    (retry,) = loaded.overlay_items(
+        lambda i: kind(i) == "AppButton" and i.property("text") == "重试" and i.isVisible()
+    )
+    button = find(
+        retry.parentItem(), lambda i: kind(i) == "AppButton" and i.property("text") == text
+    )
+    assert button is not None
+    loaded.click(qtbot, button)
+    if edit:
+        qtbot.waitUntil(lambda: loaded.focused_text() == SUBSCRIPTION)
+        assert find(
+            loaded.window.contentItem(),
+            lambda i: kind(i) == "AppTextField" and i.property("text") == "Mine",
+        )
+    else:
+        qtbot.waitUntil(lambda: not vm.profiles.property("installDetails"))
+        assert len(vm.library.snapshot().profiles) == 4
+    assert not loaded.warnings

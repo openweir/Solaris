@@ -2,9 +2,9 @@
 
 ``solaris://install-config?url=<subscription>&name=<name>``, or the same with the schemes
 other clients take: the Clash clients' common ``clash:``, and (D45) ``mihomo:`` (Clash Party)
-and ``clashmeta:`` (Clash Meta for Android, FlClash, Remnawave's subscription page), fills in
-the import form; the user imports from there. Any web page can open such a link, so it never
-imports by itself.
+and ``clashmeta:`` (Clash Meta for Android, FlClash, Remnawave's subscription page), opens a
+confirmation showing the subscription name and origin. Any web page can open such a link, so it
+never imports by itself.
 
 A link arrives as a command-line argument on Windows (the installer registers the scheme),
 as an Apple Event on macOS, which Qt turns into a QFileOpenEvent on the application, or
@@ -46,7 +46,10 @@ def parse(text: str) -> InstallLink | None:
     """The subscription a link names; None for anything else."""
     if len(text) > MAX_LINK or not is_link(text):
         return None
-    parts = urlsplit(text.strip())
+    try:
+        parts = urlsplit(text.strip())
+    except ValueError:
+        return None
     if parts.netloc.lower() != ACTION or parts.path not in ("", "/"):
         return None
     query = parse_qs(parts.query)
@@ -55,7 +58,15 @@ def parse(text: str) -> InstallLink | None:
         return None
     try:
         url = check_url(urls[0])
-    except ProfileError:
+        source = urlsplit(url)
+        # The origin shown for confirmation must identify the actual server.
+        if source.username is not None or source.port == 0 or "\\" in source.netloc:
+            return None
+        host = source.hostname or ""
+        if "%" in host or any(c.isspace() or unicodedata.category(c)[0] == "C" for c in host):
+            return None
+        host.encode("idna")
+    except ProfileError, ValueError:
         return None
     name = "".join(c for c in (query.get("name") or [""])[0] if unicodedata.category(c)[0] != "C")
     return InstallLink(url, name.strip()[:MAX_NAME].strip())
