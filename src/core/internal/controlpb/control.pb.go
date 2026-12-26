@@ -760,6 +760,7 @@ type Request struct {
 	//	*Request_LoginMesh
 	//	*Request_GetGeoUpdate
 	//	*Request_UploadGeo
+	//	*Request_OpenSubscription
 	Method        isRequest_Method `protobuf_oneof:"method"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1172,6 +1173,15 @@ func (x *Request) GetUploadGeo() *UploadGeoRequest {
 	return nil
 }
 
+func (x *Request) GetOpenSubscription() *OpenSubscriptionRequest {
+	if x != nil {
+		if x, ok := x.Method.(*Request_OpenSubscription); ok {
+			return x.OpenSubscription
+		}
+	}
+	return nil
+}
+
 type isRequest_Method interface {
 	isRequest_Method()
 }
@@ -1337,6 +1347,10 @@ type Request_UploadGeo struct {
 	UploadGeo *UploadGeoRequest `protobuf:"bytes,60,opt,name=upload_geo,json=uploadGeo,proto3,oneof"`
 }
 
+type Request_OpenSubscription struct {
+	OpenSubscription *OpenSubscriptionRequest `protobuf:"bytes,61,opt,name=open_subscription,json=openSubscription,proto3,oneof"`
+}
+
 func (*Request_GetInfo) isRequest_Method() {}
 
 func (*Request_Claim) isRequest_Method() {}
@@ -1413,6 +1427,8 @@ func (*Request_GetGeoUpdate) isRequest_Method() {}
 
 func (*Request_UploadGeo) isRequest_Method() {}
 
+func (*Request_OpenSubscription) isRequest_Method() {}
+
 type Response struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ProtocolVersion uint32                 `protobuf:"varint,1,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
@@ -1442,6 +1458,7 @@ type Response struct {
 	//	*Response_GetMeshStatus
 	//	*Response_LoginMesh
 	//	*Response_GetGeoUpdate
+	//	*Response_OpenSubscription
 	Result        isResponse_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1705,6 +1722,15 @@ func (x *Response) GetGetGeoUpdate() *GetGeoUpdateResponse {
 	return nil
 }
 
+func (x *Response) GetOpenSubscription() *OpenSubscriptionResponse {
+	if x != nil {
+		if x, ok := x.Result.(*Response_OpenSubscription); ok {
+			return x.OpenSubscription
+		}
+	}
+	return nil
+}
+
 type isResponse_Result interface {
 	isResponse_Result()
 }
@@ -1802,6 +1828,10 @@ type Response_GetGeoUpdate struct {
 	GetGeoUpdate *GetGeoUpdateResponse `protobuf:"bytes,59,opt,name=get_geo_update,json=getGeoUpdate,proto3,oneof"`
 }
 
+type Response_OpenSubscription struct {
+	OpenSubscription *OpenSubscriptionResponse `protobuf:"bytes,61,opt,name=open_subscription,json=openSubscription,proto3,oneof"`
+}
+
 func (*Response_Error) isResponse_Result() {}
 
 func (*Response_Empty) isResponse_Result() {}
@@ -1847,6 +1877,8 @@ func (*Response_GetMeshStatus) isResponse_Result() {}
 func (*Response_LoginMesh) isResponse_Result() {}
 
 func (*Response_GetGeoUpdate) isResponse_Result() {}
+
+func (*Response_OpenSubscription) isResponse_Result() {}
 
 type Empty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -7519,11 +7551,117 @@ func (x *ExportPlanResponse) GetYaml() string {
 	return ""
 }
 
+// One direct TCP connection for a subscription retry under TUN. No URL, headers
+// or TLS state in the control message. Only the owner may request it.
+type OpenSubscriptionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Host          string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	Port          uint32                 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSubscriptionRequest) Reset() {
+	*x = OpenSubscriptionRequest{}
+	mi := &file_solaris_protocol_control_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSubscriptionRequest) ProtoMessage() {}
+
+func (x *OpenSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_solaris_protocol_control_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*OpenSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_solaris_protocol_control_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *OpenSubscriptionRequest) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *OpenSubscriptionRequest) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+type OpenSubscriptionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LoopbackPort  uint32                 `protobuf:"varint,1,opt,name=loopback_port,json=loopbackPort,proto3" json:"loopback_port,omitempty"`
+	Ticket        []byte                 `protobuf:"bytes,2,opt,name=ticket,proto3" json:"ticket,omitempty"` // 64 random bytes; UI sends first half and verifies second half
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSubscriptionResponse) Reset() {
+	*x = OpenSubscriptionResponse{}
+	mi := &file_solaris_protocol_control_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSubscriptionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSubscriptionResponse) ProtoMessage() {}
+
+func (x *OpenSubscriptionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_solaris_protocol_control_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSubscriptionResponse.ProtoReflect.Descriptor instead.
+func (*OpenSubscriptionResponse) Descriptor() ([]byte, []int) {
+	return file_solaris_protocol_control_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *OpenSubscriptionResponse) GetLoopbackPort() uint32 {
+	if x != nil {
+		return x.LoopbackPort
+	}
+	return 0
+}
+
+func (x *OpenSubscriptionResponse) GetTicket() []byte {
+	if x != nil {
+		return x.Ticket
+	}
+	return nil
+}
+
 var File_solaris_protocol_control_proto protoreflect.FileDescriptor
 
 const file_solaris_protocol_control_proto_rawDesc = "" +
 	"\n" +
-	"\x1esolaris/protocol/control.proto\x12\x12solaris.control.v1\"\x88\x18\n" +
+	"\x1esolaris/protocol/control.proto\x12\x12solaris.control.v1\"\xe4\x18\n" +
 	"\aRequest\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x04R\x02id\x12\x1d\n" +
@@ -7577,8 +7715,9 @@ const file_solaris_protocol_control_proto_rawDesc = "" +
 	"login_mesh\x18: \x01(\v2$.solaris.control.v1.LoginMeshRequestH\x00R\tloginMesh\x12O\n" +
 	"\x0eget_geo_update\x18; \x01(\v2'.solaris.control.v1.GetGeoUpdateRequestH\x00R\fgetGeoUpdate\x12E\n" +
 	"\n" +
-	"upload_geo\x18< \x01(\v2$.solaris.control.v1.UploadGeoRequestH\x00R\tuploadGeoB\b\n" +
-	"\x06method\"\x8d\x0e\n" +
+	"upload_geo\x18< \x01(\v2$.solaris.control.v1.UploadGeoRequestH\x00R\tuploadGeo\x12Z\n" +
+	"\x11open_subscription\x18= \x01(\v2+.solaris.control.v1.OpenSubscriptionRequestH\x00R\x10openSubscriptionB\b\n" +
+	"\x06method\"\xea\x0e\n" +
 	"\bResponse\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x04R\x02id\x121\n" +
@@ -7613,7 +7752,8 @@ const file_solaris_protocol_control_proto_rawDesc = "" +
 	"\x0fget_mesh_status\x189 \x01(\v2).solaris.control.v1.GetMeshStatusResponseH\x00R\rgetMeshStatus\x12F\n" +
 	"\n" +
 	"login_mesh\x18: \x01(\v2%.solaris.control.v1.LoginMeshResponseH\x00R\tloginMesh\x12P\n" +
-	"\x0eget_geo_update\x18; \x01(\v2(.solaris.control.v1.GetGeoUpdateResponseH\x00R\fgetGeoUpdateB\b\n" +
+	"\x0eget_geo_update\x18; \x01(\v2(.solaris.control.v1.GetGeoUpdateResponseH\x00R\fgetGeoUpdate\x12[\n" +
+	"\x11open_subscription\x18= \x01(\v2,.solaris.control.v1.OpenSubscriptionResponseH\x00R\x10openSubscriptionB\b\n" +
 	"\x06result\"\a\n" +
 	"\x05Empty\"\x15\n" +
 	"\x13GetGeoUpdateRequest\"b\n" +
@@ -8027,7 +8167,13 @@ const file_solaris_protocol_control_proto_rawDesc = "" +
 	"\toverrides\x18\x03 \x03(\tR\toverrides\x128\n" +
 	"\aoptions\x18\x04 \x01(\v2\x1e.solaris.control.v1.RunOptionsR\aoptions\"(\n" +
 	"\x12ExportPlanResponse\x12\x12\n" +
-	"\x04yaml\x18\x01 \x01(\tR\x04yaml*\x99\x01\n" +
+	"\x04yaml\x18\x01 \x01(\tR\x04yaml\"A\n" +
+	"\x17OpenSubscriptionRequest\x12\x12\n" +
+	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
+	"\x04port\x18\x02 \x01(\rR\x04port\"W\n" +
+	"\x18OpenSubscriptionResponse\x12#\n" +
+	"\rloopback_port\x18\x01 \x01(\rR\floopbackPort\x12\x16\n" +
+	"\x06ticket\x18\x02 \x01(\fR\x06ticket*\x99\x01\n" +
 	"\bRunState\x12\x19\n" +
 	"\x15RUN_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11RUN_STATE_STOPPED\x10\x01\x12\x16\n" +
@@ -8109,7 +8255,7 @@ func file_solaris_protocol_control_proto_rawDescGZIP() []byte {
 }
 
 var file_solaris_protocol_control_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_solaris_protocol_control_proto_msgTypes = make([]protoimpl.MessageInfo, 92)
+var file_solaris_protocol_control_proto_msgTypes = make([]protoimpl.MessageInfo, 94)
 var file_solaris_protocol_control_proto_goTypes = []any{
 	(RunState)(0),                       // 0: solaris.control.v1.RunState
 	(Ownership)(0),                      // 1: solaris.control.v1.Ownership
@@ -8216,6 +8362,8 @@ var file_solaris_protocol_control_proto_goTypes = []any{
 	(*SkippedRule)(nil),                 // 102: solaris.control.v1.SkippedRule
 	(*ExportPlanRequest)(nil),           // 103: solaris.control.v1.ExportPlanRequest
 	(*ExportPlanResponse)(nil),          // 104: solaris.control.v1.ExportPlanResponse
+	(*OpenSubscriptionRequest)(nil),     // 105: solaris.control.v1.OpenSubscriptionRequest
+	(*OpenSubscriptionResponse)(nil),    // 106: solaris.control.v1.OpenSubscriptionResponse
 }
 var file_solaris_protocol_control_proto_depIdxs = []int32{
 	21,  // 0: solaris.control.v1.Request.get_info:type_name -> solaris.control.v1.GetInfoRequest
@@ -8256,98 +8404,100 @@ var file_solaris_protocol_control_proto_depIdxs = []int32{
 	91,  // 35: solaris.control.v1.Request.login_mesh:type_name -> solaris.control.v1.LoginMeshRequest
 	16,  // 36: solaris.control.v1.Request.get_geo_update:type_name -> solaris.control.v1.GetGeoUpdateRequest
 	19,  // 37: solaris.control.v1.Request.upload_geo:type_name -> solaris.control.v1.UploadGeoRequest
-	20,  // 38: solaris.control.v1.Response.error:type_name -> solaris.control.v1.Error
-	15,  // 39: solaris.control.v1.Response.empty:type_name -> solaris.control.v1.Empty
-	22,  // 40: solaris.control.v1.Response.get_info:type_name -> solaris.control.v1.GetInfoResponse
-	36,  // 41: solaris.control.v1.Response.composition:type_name -> solaris.control.v1.CompositionReport
-	44,  // 42: solaris.control.v1.Response.get_status:type_name -> solaris.control.v1.GetStatusResponse
-	49,  // 43: solaris.control.v1.Response.list_groups:type_name -> solaris.control.v1.ListGroupsResponse
-	51,  // 44: solaris.control.v1.Response.get_group:type_name -> solaris.control.v1.GetGroupResponse
-	55,  // 45: solaris.control.v1.Response.test_delay:type_name -> solaris.control.v1.TestDelayResponse
-	58,  // 46: solaris.control.v1.Response.list_providers:type_name -> solaris.control.v1.ListProvidersResponse
-	62,  // 47: solaris.control.v1.Response.list_rules:type_name -> solaris.control.v1.ListRulesResponse
-	70,  // 48: solaris.control.v1.Response.subscribe:type_name -> solaris.control.v1.SubscribeResponse
-	72,  // 49: solaris.control.v1.Response.poll_events:type_name -> solaris.control.v1.PollEventsResponse
-	80,  // 50: solaris.control.v1.Response.inspect_source:type_name -> solaris.control.v1.InspectSourceResponse
-	94,  // 51: solaris.control.v1.Response.list_geo_categories:type_name -> solaris.control.v1.ListGeoCategoriesResponse
-	97,  // 52: solaris.control.v1.Response.preview_group:type_name -> solaris.control.v1.PreviewGroupResponse
-	99,  // 53: solaris.control.v1.Response.match_rule:type_name -> solaris.control.v1.MatchRuleResponse
-	101, // 54: solaris.control.v1.Response.convert_to_plan:type_name -> solaris.control.v1.ConvertToPlanResponse
-	104, // 55: solaris.control.v1.Response.export_plan:type_name -> solaris.control.v1.ExportPlanResponse
-	83,  // 56: solaris.control.v1.Response.register_warp:type_name -> solaris.control.v1.RegisterWarpResponse
-	85,  // 57: solaris.control.v1.Response.list_vpn_gate:type_name -> solaris.control.v1.ListVpnGateResponse
-	89,  // 58: solaris.control.v1.Response.get_mesh_status:type_name -> solaris.control.v1.GetMeshStatusResponse
-	92,  // 59: solaris.control.v1.Response.login_mesh:type_name -> solaris.control.v1.LoginMeshResponse
-	18,  // 60: solaris.control.v1.Response.get_geo_update:type_name -> solaris.control.v1.GetGeoUpdateResponse
-	17,  // 61: solaris.control.v1.GetGeoUpdateResponse.files:type_name -> solaris.control.v1.GeoUpdateFile
-	0,   // 62: solaris.control.v1.GetInfoResponse.state:type_name -> solaris.control.v1.RunState
-	1,   // 63: solaris.control.v1.GetInfoResponse.ownership:type_name -> solaris.control.v1.Ownership
-	2,   // 64: solaris.control.v1.RunOptions.tun_stack:type_name -> solaris.control.v1.TunStack
-	28,  // 65: solaris.control.v1.ValidateRequest.composition:type_name -> solaris.control.v1.Composition
-	28,  // 66: solaris.control.v1.StartRequest.composition:type_name -> solaris.control.v1.Composition
-	24,  // 67: solaris.control.v1.StartRequest.options:type_name -> solaris.control.v1.RunOptions
-	28,  // 68: solaris.control.v1.ReloadRequest.composition:type_name -> solaris.control.v1.Composition
-	24,  // 69: solaris.control.v1.ReloadRequest.options:type_name -> solaris.control.v1.RunOptions
-	35,  // 70: solaris.control.v1.Composition.sources:type_name -> solaris.control.v1.CompositionSource
-	33,  // 71: solaris.control.v1.Composition.egress:type_name -> solaris.control.v1.Egress
-	29,  // 72: solaris.control.v1.Composition.mesh:type_name -> solaris.control.v1.MeshNetwork
-	30,  // 73: solaris.control.v1.MeshNetwork.tailscale:type_name -> solaris.control.v1.TailscaleNetwork
-	31,  // 74: solaris.control.v1.MeshNetwork.zerotier:type_name -> solaris.control.v1.ZeroTierNetwork
-	32,  // 75: solaris.control.v1.MeshNetwork.easytier:type_name -> solaris.control.v1.EasyTierNetwork
-	34,  // 76: solaris.control.v1.Egress.warp:type_name -> solaris.control.v1.WarpAccount
-	86,  // 77: solaris.control.v1.Egress.vpn_gate:type_name -> solaris.control.v1.VpnGateServer
-	3,   // 78: solaris.control.v1.WarpAccount.protocol:type_name -> solaris.control.v1.WarpProtocol
-	38,  // 79: solaris.control.v1.CompositionReport.warnings:type_name -> solaris.control.v1.CompositionWarning
-	39,  // 80: solaris.control.v1.CompositionReport.groups:type_name -> solaris.control.v1.ComposedGroup
-	60,  // 81: solaris.control.v1.CompositionReport.rules:type_name -> solaris.control.v1.Rule
-	40,  // 82: solaris.control.v1.CompositionReport.nodes:type_name -> solaris.control.v1.PoolNode
-	37,  // 83: solaris.control.v1.CompositionReport.mesh:type_name -> solaris.control.v1.MeshOutbound
-	4,   // 84: solaris.control.v1.ComposedGroup.kind:type_name -> solaris.control.v1.GroupKind
-	0,   // 85: solaris.control.v1.GetStatusResponse.state:type_name -> solaris.control.v1.RunState
-	5,   // 86: solaris.control.v1.GetStatusResponse.mode:type_name -> solaris.control.v1.Mode
-	20,  // 87: solaris.control.v1.GetStatusResponse.last_error:type_name -> solaris.control.v1.Error
-	6,   // 88: solaris.control.v1.GetStatusResponse.recovery_state:type_name -> solaris.control.v1.RecoveryState
-	5,   // 89: solaris.control.v1.SetModeRequest.mode:type_name -> solaris.control.v1.Mode
-	46,  // 90: solaris.control.v1.ProxyGroup.proxies:type_name -> solaris.control.v1.Proxy
-	7,   // 91: solaris.control.v1.ListGroupsRequest.sort:type_name -> solaris.control.v1.GroupSort
-	47,  // 92: solaris.control.v1.ListGroupsResponse.groups:type_name -> solaris.control.v1.ProxyGroup
-	7,   // 93: solaris.control.v1.GetGroupRequest.sort:type_name -> solaris.control.v1.GroupSort
-	47,  // 94: solaris.control.v1.GetGroupResponse.group:type_name -> solaris.control.v1.ProxyGroup
-	8,   // 95: solaris.control.v1.HealthCheckRequest.test:type_name -> solaris.control.v1.DelayTest
-	8,   // 96: solaris.control.v1.TestDelayRequest.test:type_name -> solaris.control.v1.DelayTest
-	9,   // 97: solaris.control.v1.Provider.kind:type_name -> solaris.control.v1.ProviderKind
-	56,  // 98: solaris.control.v1.ListProvidersResponse.providers:type_name -> solaris.control.v1.Provider
-	9,   // 99: solaris.control.v1.UpdateProviderRequest.kind:type_name -> solaris.control.v1.ProviderKind
-	60,  // 100: solaris.control.v1.ListRulesResponse.rules:type_name -> solaris.control.v1.Rule
-	10,  // 101: solaris.control.v1.SubscribeLogsRequest.level:type_name -> solaris.control.v1.LogLevel
-	74,  // 102: solaris.control.v1.PollEventsResponse.events:type_name -> solaris.control.v1.Event
-	75,  // 103: solaris.control.v1.Event.log:type_name -> solaris.control.v1.LogEntry
-	76,  // 104: solaris.control.v1.Event.traffic:type_name -> solaris.control.v1.TrafficSample
-	78,  // 105: solaris.control.v1.Event.connections:type_name -> solaris.control.v1.ConnectionSnapshot
-	10,  // 106: solaris.control.v1.LogEntry.level:type_name -> solaris.control.v1.LogLevel
-	77,  // 107: solaris.control.v1.ConnectionSnapshot.connections:type_name -> solaris.control.v1.Connection
-	81,  // 108: solaris.control.v1.InspectSourceResponse.nodes:type_name -> solaris.control.v1.SourceNode
-	3,   // 109: solaris.control.v1.RegisterWarpRequest.protocol:type_name -> solaris.control.v1.WarpProtocol
-	34,  // 110: solaris.control.v1.RegisterWarpResponse.account:type_name -> solaris.control.v1.WarpAccount
-	86,  // 111: solaris.control.v1.ListVpnGateResponse.servers:type_name -> solaris.control.v1.VpnGateServer
-	87,  // 112: solaris.control.v1.VpnGateServer.openvpn:type_name -> solaris.control.v1.OpenVpnOptions
-	90,  // 113: solaris.control.v1.GetMeshStatusResponse.networks:type_name -> solaris.control.v1.MeshStatus
-	11,  // 114: solaris.control.v1.MeshStatus.state:type_name -> solaris.control.v1.MeshState
-	95,  // 115: solaris.control.v1.ListGeoCategoriesResponse.geosite:type_name -> solaris.control.v1.GeoCategories
-	95,  // 116: solaris.control.v1.ListGeoCategoriesResponse.geoip:type_name -> solaris.control.v1.GeoCategories
-	28,  // 117: solaris.control.v1.PreviewGroupRequest.composition:type_name -> solaris.control.v1.Composition
-	40,  // 118: solaris.control.v1.PreviewGroupResponse.nodes:type_name -> solaris.control.v1.PoolNode
-	28,  // 119: solaris.control.v1.MatchRuleRequest.composition:type_name -> solaris.control.v1.Composition
-	60,  // 120: solaris.control.v1.MatchRuleResponse.rule:type_name -> solaris.control.v1.Rule
-	102, // 121: solaris.control.v1.ConvertToPlanResponse.skipped:type_name -> solaris.control.v1.SkippedRule
-	28,  // 122: solaris.control.v1.ExportPlanRequest.composition:type_name -> solaris.control.v1.Composition
-	12,  // 123: solaris.control.v1.ExportPlanRequest.format:type_name -> solaris.control.v1.ExportFormat
-	24,  // 124: solaris.control.v1.ExportPlanRequest.options:type_name -> solaris.control.v1.RunOptions
-	125, // [125:125] is the sub-list for method output_type
-	125, // [125:125] is the sub-list for method input_type
-	125, // [125:125] is the sub-list for extension type_name
-	125, // [125:125] is the sub-list for extension extendee
-	0,   // [0:125] is the sub-list for field type_name
+	105, // 38: solaris.control.v1.Request.open_subscription:type_name -> solaris.control.v1.OpenSubscriptionRequest
+	20,  // 39: solaris.control.v1.Response.error:type_name -> solaris.control.v1.Error
+	15,  // 40: solaris.control.v1.Response.empty:type_name -> solaris.control.v1.Empty
+	22,  // 41: solaris.control.v1.Response.get_info:type_name -> solaris.control.v1.GetInfoResponse
+	36,  // 42: solaris.control.v1.Response.composition:type_name -> solaris.control.v1.CompositionReport
+	44,  // 43: solaris.control.v1.Response.get_status:type_name -> solaris.control.v1.GetStatusResponse
+	49,  // 44: solaris.control.v1.Response.list_groups:type_name -> solaris.control.v1.ListGroupsResponse
+	51,  // 45: solaris.control.v1.Response.get_group:type_name -> solaris.control.v1.GetGroupResponse
+	55,  // 46: solaris.control.v1.Response.test_delay:type_name -> solaris.control.v1.TestDelayResponse
+	58,  // 47: solaris.control.v1.Response.list_providers:type_name -> solaris.control.v1.ListProvidersResponse
+	62,  // 48: solaris.control.v1.Response.list_rules:type_name -> solaris.control.v1.ListRulesResponse
+	70,  // 49: solaris.control.v1.Response.subscribe:type_name -> solaris.control.v1.SubscribeResponse
+	72,  // 50: solaris.control.v1.Response.poll_events:type_name -> solaris.control.v1.PollEventsResponse
+	80,  // 51: solaris.control.v1.Response.inspect_source:type_name -> solaris.control.v1.InspectSourceResponse
+	94,  // 52: solaris.control.v1.Response.list_geo_categories:type_name -> solaris.control.v1.ListGeoCategoriesResponse
+	97,  // 53: solaris.control.v1.Response.preview_group:type_name -> solaris.control.v1.PreviewGroupResponse
+	99,  // 54: solaris.control.v1.Response.match_rule:type_name -> solaris.control.v1.MatchRuleResponse
+	101, // 55: solaris.control.v1.Response.convert_to_plan:type_name -> solaris.control.v1.ConvertToPlanResponse
+	104, // 56: solaris.control.v1.Response.export_plan:type_name -> solaris.control.v1.ExportPlanResponse
+	83,  // 57: solaris.control.v1.Response.register_warp:type_name -> solaris.control.v1.RegisterWarpResponse
+	85,  // 58: solaris.control.v1.Response.list_vpn_gate:type_name -> solaris.control.v1.ListVpnGateResponse
+	89,  // 59: solaris.control.v1.Response.get_mesh_status:type_name -> solaris.control.v1.GetMeshStatusResponse
+	92,  // 60: solaris.control.v1.Response.login_mesh:type_name -> solaris.control.v1.LoginMeshResponse
+	18,  // 61: solaris.control.v1.Response.get_geo_update:type_name -> solaris.control.v1.GetGeoUpdateResponse
+	106, // 62: solaris.control.v1.Response.open_subscription:type_name -> solaris.control.v1.OpenSubscriptionResponse
+	17,  // 63: solaris.control.v1.GetGeoUpdateResponse.files:type_name -> solaris.control.v1.GeoUpdateFile
+	0,   // 64: solaris.control.v1.GetInfoResponse.state:type_name -> solaris.control.v1.RunState
+	1,   // 65: solaris.control.v1.GetInfoResponse.ownership:type_name -> solaris.control.v1.Ownership
+	2,   // 66: solaris.control.v1.RunOptions.tun_stack:type_name -> solaris.control.v1.TunStack
+	28,  // 67: solaris.control.v1.ValidateRequest.composition:type_name -> solaris.control.v1.Composition
+	28,  // 68: solaris.control.v1.StartRequest.composition:type_name -> solaris.control.v1.Composition
+	24,  // 69: solaris.control.v1.StartRequest.options:type_name -> solaris.control.v1.RunOptions
+	28,  // 70: solaris.control.v1.ReloadRequest.composition:type_name -> solaris.control.v1.Composition
+	24,  // 71: solaris.control.v1.ReloadRequest.options:type_name -> solaris.control.v1.RunOptions
+	35,  // 72: solaris.control.v1.Composition.sources:type_name -> solaris.control.v1.CompositionSource
+	33,  // 73: solaris.control.v1.Composition.egress:type_name -> solaris.control.v1.Egress
+	29,  // 74: solaris.control.v1.Composition.mesh:type_name -> solaris.control.v1.MeshNetwork
+	30,  // 75: solaris.control.v1.MeshNetwork.tailscale:type_name -> solaris.control.v1.TailscaleNetwork
+	31,  // 76: solaris.control.v1.MeshNetwork.zerotier:type_name -> solaris.control.v1.ZeroTierNetwork
+	32,  // 77: solaris.control.v1.MeshNetwork.easytier:type_name -> solaris.control.v1.EasyTierNetwork
+	34,  // 78: solaris.control.v1.Egress.warp:type_name -> solaris.control.v1.WarpAccount
+	86,  // 79: solaris.control.v1.Egress.vpn_gate:type_name -> solaris.control.v1.VpnGateServer
+	3,   // 80: solaris.control.v1.WarpAccount.protocol:type_name -> solaris.control.v1.WarpProtocol
+	38,  // 81: solaris.control.v1.CompositionReport.warnings:type_name -> solaris.control.v1.CompositionWarning
+	39,  // 82: solaris.control.v1.CompositionReport.groups:type_name -> solaris.control.v1.ComposedGroup
+	60,  // 83: solaris.control.v1.CompositionReport.rules:type_name -> solaris.control.v1.Rule
+	40,  // 84: solaris.control.v1.CompositionReport.nodes:type_name -> solaris.control.v1.PoolNode
+	37,  // 85: solaris.control.v1.CompositionReport.mesh:type_name -> solaris.control.v1.MeshOutbound
+	4,   // 86: solaris.control.v1.ComposedGroup.kind:type_name -> solaris.control.v1.GroupKind
+	0,   // 87: solaris.control.v1.GetStatusResponse.state:type_name -> solaris.control.v1.RunState
+	5,   // 88: solaris.control.v1.GetStatusResponse.mode:type_name -> solaris.control.v1.Mode
+	20,  // 89: solaris.control.v1.GetStatusResponse.last_error:type_name -> solaris.control.v1.Error
+	6,   // 90: solaris.control.v1.GetStatusResponse.recovery_state:type_name -> solaris.control.v1.RecoveryState
+	5,   // 91: solaris.control.v1.SetModeRequest.mode:type_name -> solaris.control.v1.Mode
+	46,  // 92: solaris.control.v1.ProxyGroup.proxies:type_name -> solaris.control.v1.Proxy
+	7,   // 93: solaris.control.v1.ListGroupsRequest.sort:type_name -> solaris.control.v1.GroupSort
+	47,  // 94: solaris.control.v1.ListGroupsResponse.groups:type_name -> solaris.control.v1.ProxyGroup
+	7,   // 95: solaris.control.v1.GetGroupRequest.sort:type_name -> solaris.control.v1.GroupSort
+	47,  // 96: solaris.control.v1.GetGroupResponse.group:type_name -> solaris.control.v1.ProxyGroup
+	8,   // 97: solaris.control.v1.HealthCheckRequest.test:type_name -> solaris.control.v1.DelayTest
+	8,   // 98: solaris.control.v1.TestDelayRequest.test:type_name -> solaris.control.v1.DelayTest
+	9,   // 99: solaris.control.v1.Provider.kind:type_name -> solaris.control.v1.ProviderKind
+	56,  // 100: solaris.control.v1.ListProvidersResponse.providers:type_name -> solaris.control.v1.Provider
+	9,   // 101: solaris.control.v1.UpdateProviderRequest.kind:type_name -> solaris.control.v1.ProviderKind
+	60,  // 102: solaris.control.v1.ListRulesResponse.rules:type_name -> solaris.control.v1.Rule
+	10,  // 103: solaris.control.v1.SubscribeLogsRequest.level:type_name -> solaris.control.v1.LogLevel
+	74,  // 104: solaris.control.v1.PollEventsResponse.events:type_name -> solaris.control.v1.Event
+	75,  // 105: solaris.control.v1.Event.log:type_name -> solaris.control.v1.LogEntry
+	76,  // 106: solaris.control.v1.Event.traffic:type_name -> solaris.control.v1.TrafficSample
+	78,  // 107: solaris.control.v1.Event.connections:type_name -> solaris.control.v1.ConnectionSnapshot
+	10,  // 108: solaris.control.v1.LogEntry.level:type_name -> solaris.control.v1.LogLevel
+	77,  // 109: solaris.control.v1.ConnectionSnapshot.connections:type_name -> solaris.control.v1.Connection
+	81,  // 110: solaris.control.v1.InspectSourceResponse.nodes:type_name -> solaris.control.v1.SourceNode
+	3,   // 111: solaris.control.v1.RegisterWarpRequest.protocol:type_name -> solaris.control.v1.WarpProtocol
+	34,  // 112: solaris.control.v1.RegisterWarpResponse.account:type_name -> solaris.control.v1.WarpAccount
+	86,  // 113: solaris.control.v1.ListVpnGateResponse.servers:type_name -> solaris.control.v1.VpnGateServer
+	87,  // 114: solaris.control.v1.VpnGateServer.openvpn:type_name -> solaris.control.v1.OpenVpnOptions
+	90,  // 115: solaris.control.v1.GetMeshStatusResponse.networks:type_name -> solaris.control.v1.MeshStatus
+	11,  // 116: solaris.control.v1.MeshStatus.state:type_name -> solaris.control.v1.MeshState
+	95,  // 117: solaris.control.v1.ListGeoCategoriesResponse.geosite:type_name -> solaris.control.v1.GeoCategories
+	95,  // 118: solaris.control.v1.ListGeoCategoriesResponse.geoip:type_name -> solaris.control.v1.GeoCategories
+	28,  // 119: solaris.control.v1.PreviewGroupRequest.composition:type_name -> solaris.control.v1.Composition
+	40,  // 120: solaris.control.v1.PreviewGroupResponse.nodes:type_name -> solaris.control.v1.PoolNode
+	28,  // 121: solaris.control.v1.MatchRuleRequest.composition:type_name -> solaris.control.v1.Composition
+	60,  // 122: solaris.control.v1.MatchRuleResponse.rule:type_name -> solaris.control.v1.Rule
+	102, // 123: solaris.control.v1.ConvertToPlanResponse.skipped:type_name -> solaris.control.v1.SkippedRule
+	28,  // 124: solaris.control.v1.ExportPlanRequest.composition:type_name -> solaris.control.v1.Composition
+	12,  // 125: solaris.control.v1.ExportPlanRequest.format:type_name -> solaris.control.v1.ExportFormat
+	24,  // 126: solaris.control.v1.ExportPlanRequest.options:type_name -> solaris.control.v1.RunOptions
+	127, // [127:127] is the sub-list for method output_type
+	127, // [127:127] is the sub-list for method input_type
+	127, // [127:127] is the sub-list for extension type_name
+	127, // [127:127] is the sub-list for extension extendee
+	0,   // [0:127] is the sub-list for field type_name
 }
 
 func init() { file_solaris_protocol_control_proto_init() }
@@ -8394,6 +8544,7 @@ func file_solaris_protocol_control_proto_init() {
 		(*Request_LoginMesh)(nil),
 		(*Request_GetGeoUpdate)(nil),
 		(*Request_UploadGeo)(nil),
+		(*Request_OpenSubscription)(nil),
 	}
 	file_solaris_protocol_control_proto_msgTypes[1].OneofWrappers = []any{
 		(*Response_Error)(nil),
@@ -8419,6 +8570,7 @@ func file_solaris_protocol_control_proto_init() {
 		(*Response_GetMeshStatus)(nil),
 		(*Response_LoginMesh)(nil),
 		(*Response_GetGeoUpdate)(nil),
+		(*Response_OpenSubscription)(nil),
 	}
 	file_solaris_protocol_control_proto_msgTypes[12].OneofWrappers = []any{
 		(*ValidateRequest_ConfigYaml)(nil),
@@ -8454,7 +8606,7 @@ func file_solaris_protocol_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_solaris_protocol_control_proto_rawDesc), len(file_solaris_protocol_control_proto_rawDesc)),
 			NumEnums:      13,
-			NumMessages:   92,
+			NumMessages:   94,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

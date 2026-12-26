@@ -14,6 +14,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -70,6 +71,12 @@ type Engine struct {
 	// lifecycle serializes Validate, Start, Reload, Stop and Close; mihomo parses into
 	// global state and must not do two of them at once.
 	lifecycle sync.Mutex
+
+	// A Stop or Close cancels direct subscription sockets before TUN teardown.
+	subContext context.Context
+	subCancel  context.CancelFunc
+	subSlots   chan struct{}
+	subWait    sync.WaitGroup
 
 	// geo describes the applied profile and receives uploads; lifecycle guards it.
 	geo geoState
@@ -141,6 +148,7 @@ func newEngine(options Options) (*Engine, error) {
 	}
 	Version()
 	engine := &Engine{
+		subSlots:           make(chan struct{}, 8),
 		tunMode:            options.Tun,
 		home:               home,
 		includeAllNetworks: options.Tun == admission.TunFD && options.IncludeAllNetworks,

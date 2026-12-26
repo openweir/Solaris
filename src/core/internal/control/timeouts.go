@@ -63,7 +63,7 @@ func requestBudget(request *controlpb.Request) time.Duration {
 // outlive its own deadline inside the engine, and the watchdog would take it for a hung core.
 func serialized(request *controlpb.Request) bool {
 	switch request.Method.(type) {
-	case *controlpb.Request_Claim, *controlpb.Request_Validate, *controlpb.Request_Start,
+	case *controlpb.Request_OpenSubscription, *controlpb.Request_Claim, *controlpb.Request_Validate, *controlpb.Request_Start,
 		*controlpb.Request_UploadGeo, *controlpb.Request_GetGeoUpdate, *controlpb.Request_ListGeoCategories,
 		*controlpb.Request_Reload, *controlpb.Request_Stop, *controlpb.Request_SetSystemProxy,
 		*controlpb.Request_SetMode, *controlpb.Request_SelectProxy, *controlpb.Request_UpdateProvider,

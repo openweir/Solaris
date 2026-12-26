@@ -67,6 +67,7 @@ message Request {
     LoginMeshRequest login_mesh = 58;
     GetGeoUpdateRequest get_geo_update = 59;
     UploadGeoRequest upload_geo = 60;
+    OpenSubscriptionRequest open_subscription = 61;
   }
 }
 
@@ -98,6 +99,7 @@ message Response {
     GetMeshStatusResponse get_mesh_status = 57;
     LoginMeshResponse login_mesh = 58;
     GetGeoUpdateResponse get_geo_update = 59;
+    OpenSubscriptionResponse open_subscription = 61;
   }
 }
 
@@ -714,3 +716,15 @@ message ExportPlanRequest {
   RunOptions options = 4;        // GENERATED only
 }
 message ExportPlanResponse { string yaml = 1; }
+
+// One direct TCP connection for a subscription retry under TUN. No URL, headers
+// or TLS state in the control message. Only the owner may request it.
+message OpenSubscriptionRequest {
+  string host = 1;
+  uint32 port = 2;
+}
+
+message OpenSubscriptionResponse {
+  uint32 loopback_port = 1;
+  bytes ticket = 2; // 64 random bytes; UI sends first half and verifies second half
+}
