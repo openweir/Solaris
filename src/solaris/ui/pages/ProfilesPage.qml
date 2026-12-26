@@ -709,8 +709,7 @@ ScrollView {
 
         title: updating ? qsTr("更新已有订阅？") : qsTr("添加订阅？")
         defaultButton: installButton
-        closePolicy: page.profiles.importing ? Popup.NoAutoClose : Popup.CloseOnEscape
-        onRejected: page.profiles.cancelInstall()
+        onRejected: page.profiles.closeInstall()
         onClosed: {
             if (editing) {
                 editing = false
@@ -759,8 +758,8 @@ ScrollView {
                 }
             },
             AppButton {
-                text: qsTr("取消")
-                enabled: !page.profiles.importing
+                // Closing does not stop the download; the page header reports how it ended.
+                text: page.profiles.importing ? qsTr("关闭") : qsTr("取消")
                 onClicked: installDialog.reject()
             },
             AppButton {

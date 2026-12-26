@@ -718,18 +718,19 @@ class ProfilesViewModel(QObject):
         }
 
     @Slot()
-    def cancelInstall(self) -> None:
-        if not self._importing:
-            self._install = None
-            self._install_error = ""
-            self.changed.emit()
+    def closeInstall(self) -> None:
+        """The confirmation closed. A download under way goes on, as with the import form, and
+        the page header reports how it ended."""
+        self._install = None
+        self._install_error = ""
+        self.changed.emit()
 
     @Slot()
     def editInstall(self) -> None:
         if self._install is None or self._importing:
             return
         url, name, profile_id = self._install
-        self.cancelInstall()
+        self.closeInstall()
         if profile_id:
             self.editProfile(profile_id)
         else:
@@ -743,7 +744,9 @@ class ProfilesViewModel(QObject):
         if profile_id in self._updating:
             return
         self._importing = True
-        self._install_error = ""
+        if profile_id:
+            self._updating.add(profile_id)  # its row, once the confirmation is closed
+        self._install_error = self._error = ""
         self.changed.emit()
 
         async def install() -> Updated:
@@ -757,6 +760,7 @@ class ProfilesViewModel(QObject):
 
         def done(update: Updated) -> None:
             self._importing = False
+            self._updating.discard(profile_id)
             self._install = None
             self._updated(update)
             profile = next((p for p in update.profiles.profiles if p.url == url), None)
@@ -768,10 +772,14 @@ class ProfilesViewModel(QObject):
 
         def failed(error: BaseException) -> None:
             self._importing = False
+            self._updating.discard(profile_id)
             # The transport error can contain the path and query of the subscription.
             if isinstance(error, ProfileError) and error.code == "download_failed":
                 error = ProfileError(error.code, "")
-            self._install_error = failure_text(error)
+            if self._install is None:
+                self._error = failure_text(error)  # the confirmation was closed meanwhile
+            else:
+                self._install_error = failure_text(error)
             self.changed.emit()
             if profile_id:
                 self._runner.submit(self._library.current(), self._loaded)

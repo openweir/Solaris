@@ -2785,6 +2785,10 @@ prepend-rules:
         <translation>Delete</translation>
     </message>
     <message>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
         <source>导入订阅文件</source>
         <translation>Import subscription file</translation>
     </message>

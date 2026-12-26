@@ -3,8 +3,10 @@ confirmation before downloading."""
 
 from __future__ import annotations
 
+import asyncio
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -26,6 +28,7 @@ from solaris.desktop.links import (
 )
 from solaris.models.profiles import ProfileError
 from solaris.models.store import ProfileStore
+from solaris.models.subscription import Download
 from solaris.viewmodels.composition import ViewModels, compose
 from tests.support.releases import offline_updater
 from tests.support.simulated import SimulatedFetcher, SimulatedHost, seed_profiles
@@ -308,4 +311,72 @@ def test_import_failure_keeps_retry_and_edit(qtbot: QtBot, loaded: Loaded, edit:
     else:
         qtbot.waitUntil(lambda: not vm.profiles.property("installDetails"))
         assert len(vm.library.snapshot().profiles) == 4
+    assert not loaded.warnings
+
+
+def hold_downloads(monkeypatch: pytest.MonkeyPatch, fetcher: SimulatedFetcher) -> threading.Event:
+    """Downloads wait until the event is set."""
+    release = threading.Event()
+    fetch = fetcher.fetch
+
+    async def held(url: str) -> Download:
+        await asyncio.to_thread(release.wait, 10)
+        return await fetch(url)
+
+    monkeypatch.setattr(fetcher, "fetch", held)
+    return release
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_closing_during_the_download_reports_in_the_header(
+    qtbot: QtBot, loaded: Loaded, monkeypatch: pytest.MonkeyPatch, fails: bool
+) -> None:
+    vm = loaded.view_models
+    fetcher = vm.library.profiles._fetcher
+    assert isinstance(fetcher, SimulatedFetcher)
+    if fails:
+        fetcher.error = ProfileError("download_failed", "/subscribe?token=secret")
+    release = hold_downloads(monkeypatch, fetcher)
+    vm.open_link(f"solaris://install-config?url={ENCODED}&name=Mine")
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认添加")
+    loaded.key(qtbot, Qt.Key.Key_Return)
+    assert vm.profiles.property("importing")
+    loaded.key(qtbot, Qt.Key.Key_Escape)
+    assert loaded.focused_text() == "从链接导入"  # closed; the page has the focus again
+    assert vm.profiles.property("importing")
+
+    release.set()
+    qtbot.waitUntil(lambda: not vm.profiles.property("importing"))
+    assert not vm.profiles.property("installDetails")
+    assert vm.profiles.property("hasError") == fails
+    message = "下载失败" if fails else "订阅已添加"
+    assert loaded.item(lambda i: i.property("text") == message and i.isVisible())
+    assert len(vm.library.snapshot().profiles) == (3 if fails else 4)
+    assert not loaded.warnings
+
+
+def test_closing_during_an_update_keeps_the_row_updating(
+    qtbot: QtBot, loaded: Loaded, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    vm = loaded.view_models
+    fetcher = vm.library.profiles._fetcher
+    assert isinstance(fetcher, SimulatedFetcher)
+    release = hold_downloads(monkeypatch, fetcher)
+    profile = vm.library.snapshot().profiles[0]
+    vm.open_link(f"solaris://install-config?url={quote(profile.url, safe='')}")
+    qtbot.waitUntil(lambda: loaded.focused_text() == "确认更新")
+    loaded.key(qtbot, Qt.Key.Key_Return)
+    (close,) = loaded.overlay_items(
+        lambda i: kind(i) == "AppButton" and i.property("text") == "关闭" and i.isVisible()
+    )
+    loaded.click(qtbot, close)
+    assert not vm.profiles.property("installDetails")
+    vm.profiles.updateProfile(profile.id)  # the row's own update waits for this one
+
+    release.set()
+    qtbot.waitUntil(lambda: not vm.profiles.property("importing"))
+    assert fetcher.requests == [profile.url]
+    assert loaded.item(lambda i: i.property("text") == "订阅已更新" and i.isVisible())
+    vm.profiles.updateProfile(profile.id)  # and is available again
+    qtbot.waitUntil(lambda: len(fetcher.requests) == 2)
     assert not loaded.warnings
