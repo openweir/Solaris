@@ -107,7 +107,7 @@ class Profiles:
             auto_update, DEFAULT_AUTO_UPDATE_HOURS if interval_hours is None else interval_hours
         )
         url = check_url(url)
-        download = await self._fetcher.fetch(url)
+        download = await self._fetcher.fetch_for_import(url)
         text = decode_config(download.body)
         if auto_update and interval_hours is None and download.interval is not None:
             hours = _update_interval(True, download.interval)

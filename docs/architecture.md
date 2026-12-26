@@ -387,6 +387,7 @@ Windows 上 UI 断线后按退避间隔重连，并重新建立订阅。
 | `ExportPlan` | 把方案写成可分享的 `proxy-groups` 和 `rules`，或写出内核会运行的完整配置 |
 | `RegisterWarp` | 经运行中配置的一个组注册 WARP 设备，或为已有设备换另一种协议的密钥 |
 | `ListVpnGate` | 经运行中配置的一个组取 VPN Gate 的服务器列表，返回能用的 TCP OpenVPN 服务器 |
+| `OpenSubscription` | 订阅下载失败后，为当前用户在 TUN 下建立单次直连，返回一次性回环端口和凭据 |
 | `GetMeshStatus` | 运行中配置里每个组网出站的状态：是否在线、本机的组网地址、对等点数量、登录链接 |
 | `LoginMesh` | 为一个组网出站取登录链接（Tailscale 发起交互式登录，ZeroTier 给出 SSO 链接），界面在浏览器里打开 |
 
@@ -395,6 +396,11 @@ Windows 上 UI 断线后按退避间隔重连，并重新建立订阅。
 [mesh.md](mesh.md) 10.5 节。
 
 方法的行为约定：
+
+- `OpenSubscription`（61）沿用属主检查，只接受目标主机与端口，要求 TUN 正在运行（开发服务仅要求内核运行）。
+  界面和内核各验证一次性凭据的一半。内核只接受一个回环连接，通过验证后才用 mihomo 直连解析器和出站接口拨号。
+  界面负责 TLS、HTTP 和重定向。控制消息不传订阅路径、查询参数或 HTTP 头。每次重定向重新申请连接。
+  最多 8 个并发请求，回环握手限 5 秒，拨号限 15 秒，整个通道限 60 秒。停止内核时撤销所有通道。
 
 - `Validate`、`Start`、`Reload` 携带配置来源、覆写列表 `overrides`（先全局、后正在使用的订阅，见 3.2 节）和
   `RunOptions`（`Validate` 没有），经过 3.2 节的准入流水线。配置来源是 oneof：订阅原文 `config_yaml`，或拼装

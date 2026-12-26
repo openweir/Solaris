@@ -79,6 +79,7 @@ LOG_LEVELS = {
 _READS = frozenset(
     {
         "get_status",
+        "open_subscription",
         "list_groups",
         "list_rules",
         "list_geo_categories",
@@ -629,6 +630,13 @@ class ServiceHost:
         )
         response = await self._call(pb.Request(register_warp=request))
         return _warp_account_from(response.register_warp.account)
+
+    async def open_subscription(self, host: str, port: int) -> tuple[int, bytes]:
+        """One direct connection from the running core for a subscription retry."""
+        request = pb.OpenSubscriptionRequest(host=host, port=port)
+        response = await self._call(pb.Request(open_subscription=request))
+        opened = response.open_subscription
+        return opened.loopback_port, opened.ticket
 
     async def list_vpngate(self, via: str) -> list[VpnGateServer]:
         request = pb.Request(list_vpn_gate=pb.ListVpnGateRequest(via=via))

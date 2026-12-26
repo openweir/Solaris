@@ -55,6 +55,7 @@ var (
 
 // Engine is what the dispatcher needs from internal/engine.
 type Engine interface {
+	OpenSubscription(host string, port uint32) (*controlpb.OpenSubscriptionResponse, error)
 	CoreVersion() string
 	State() controlpb.RunState
 	Validate(admission.Profile) (*controlpb.CompositionReport, error)
@@ -682,6 +683,12 @@ func (d *Dispatcher) coreMethod(ctx context.Context, caller peer.Identity, reque
 			return engineFailure(err)
 		}
 		return &controlpb.Response{Result: &controlpb.Response_ExportPlan{ExportPlan: &controlpb.ExportPlanResponse{Yaml: string(exported)}}}
+	case *controlpb.Request_OpenSubscription:
+		opened, err := d.engine.OpenSubscription(method.OpenSubscription.GetHost(), method.OpenSubscription.GetPort())
+		if err != nil {
+			return engineFailure(err)
+		}
+		return &controlpb.Response{Result: &controlpb.Response_OpenSubscription{OpenSubscription: opened}}
 	case *controlpb.Request_RegisterWarp:
 		return d.registerWarp(ctx, method.RegisterWarp)
 	case *controlpb.Request_ListVpnGate:
