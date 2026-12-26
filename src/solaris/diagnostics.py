@@ -39,6 +39,7 @@ SETTINGS_EXPORTED = frozenset(
         "appearance",
         "close_action",
         "launch_at_login",
+        "connect_on_open",
         "tun",
         "system_proxy",
         "mixed_port",

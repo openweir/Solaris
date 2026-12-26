@@ -37,6 +37,7 @@ def test_every_setting_has_a_scope() -> None:
         "appearance": SYNCED,
         "close_action": LOCAL,
         "launch_at_login": LOCAL,
+        "connect_on_open": LOCAL,
         "tun": LOCAL,
         "system_proxy": LOCAL,
         "mixed_port": LOCAL,

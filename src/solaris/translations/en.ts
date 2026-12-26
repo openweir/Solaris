@@ -3748,6 +3748,10 @@ prepend-rules:
 <context>
     <name>SettingsPage</name>
     <message>
+        <source>打开时连接</source>
+        <translation>Connect on launch</translation>
+    </message>
+    <message>
         <source>设置</source>
         <translation>Settings</translation>
     </message>
@@ -4074,10 +4078,6 @@ Your subscriptions, settings, and credentials are kept; connecting again will re
 </context>
 <context>
     <name>SettingsViewModel</name>
-    <message>
-        <source>登录时打开并自动连接</source>
-        <translation>Open and connect automatically at login</translation>
-    </message>
     <message>
         <source>跟随系统</source>
         <translation>System</translation>

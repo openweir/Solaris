@@ -30,7 +30,17 @@ from tests.test_login_connection import Login
 pytestmark = pytest.mark.e2e
 
 
-@pytest.mark.parametrize(("enabled", "login_launch"), [(True, True), (False, True), (True, False)])
+@pytest.mark.parametrize(
+    ("enabled", "login_launch", "connect"),
+    [
+        (True, True, True),
+        (False, True, True),
+        (True, False, False),
+        (True, True, False),
+        (False, False, True),
+        (True, False, True),
+    ],
+)
 def test_login_connection_with_real_core(
     qtbot: QtBot,
     tmp_path: Path,
@@ -38,6 +48,7 @@ def test_login_connection_with_real_core(
     network: Network,
     enabled: bool,
     login_launch: bool,
+    connect: bool,
 ) -> None:
     data = tmp_path / "login-data"
     store = ProfileStore(data)
@@ -45,14 +56,14 @@ def test_login_connection_with_real_core(
     store.save(ProfileList((Profile(id="local", name="Local", kind=KIND_FILE),), "local"))
     RoutingStore(store.database).update_state(mode=MODE_PROFILE)
     settings = DatabaseSettingsStore(store.database)
-    settings.update(mixed_port=free_port(), tun=False, system_proxy=False)
+    settings.update(mixed_port=free_port(), tun=False, system_proxy=False, connect_on_open=connect)
     vm = compose(
         ServiceHost(unix_opener(str(service.socket)), takeover=TAKEOVER_NONE),
         store,
         UrlFetcher(),
         settings=settings,
         login_item=Login(enabled),
-        connect_at_login=login_launch,
+        windows_login=login_launch,
         start_hidden=login_launch,
         updater=offline_updater(data),
     )
@@ -65,10 +76,12 @@ def test_login_connection_with_real_core(
         assert isinstance(window, QQuickWindow)
         app = App(qtbot, vm, window, warnings, service, network, data)
         vm.start()
-        if enabled and login_launch:
+        if connect and (enabled or not login_launch):
             app.until(lambda: bool(vm.overview.property("connected")))
         else:
-            app.until(lambda: vm.overview._snapshot is not None and not vm.overview._login_pending)
+            app.until(
+                lambda: vm.overview._snapshot is not None and not vm.overview._startup_pending
+            )
             assert not vm.overview.property("connected")
             app.connect()
         assert app.curl(network.direct.url()) == "direct"
