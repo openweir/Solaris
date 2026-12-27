@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"testing"
 	"time"
 
@@ -78,10 +79,13 @@ func TestSubscriptionSocketLifetime(t *testing.T) {
 	if err := e.Stop(); err != nil {
 		t.Fatal(err)
 	}
-	for _, conn := range []net.Conn{good, pending} {
-		if _, err := conn.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
-			t.Fatalf("socket still open: %v", err)
-		}
+	if _, err := good.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
+		t.Fatalf("socket still open: %v", err)
+	}
+	// Stop may close the listener before it accepts this one, and the system then resets the
+	// connection instead of ending it: closed either way, unless the read runs into its deadline.
+	if _, err := pending.Read(make([]byte, 1)); err == nil || errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("unauthenticated socket still open: %v", err)
 	}
 	if n := len(e.subSlots); n != 0 {
 		t.Fatalf("%d retries survived Stop", n)
