@@ -1,6 +1,6 @@
 [project]
 name = "solaris"
-version = "1.4.0"
+version = "1.5.0"
 description = "Solaris, a mihomo desktop client for Windows and macOS (PySide6 / QML)"
 readme = "README.md"
 license = "GPL-3.0-only"
