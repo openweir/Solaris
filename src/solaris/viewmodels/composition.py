@@ -105,15 +105,15 @@ class ViewModels:
         self.system_extension.retranslate()
 
     def open_link(self, link: str) -> None:
-        """An install link arrived (docs/release.md §7): show the window and the import form
-        with its subscription filled in; the user imports from there."""
+        """An install link arrived (docs/release.md §7): show the window and ask for
+        confirmation before making a request."""
         self.desktop.showWindow()
         self.shell.setPage("profiles")
         parsed = links.parse(link)
         if parsed is None:
             self.profiles.rejectLink()
         else:
-            self.profiles.prefillImport(parsed.url, parsed.name)
+            self.profiles.requestInstall(parsed.url, parsed.name)
 
     def shutdown(self) -> None:
         self.shell.stop()

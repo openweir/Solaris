@@ -2641,6 +2641,30 @@ prepend-rules:
 <context>
     <name>ProfilesPage</name>
     <message>
+        <source>确认添加</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>确认更新</source>
+        <translation>Update</translation>
+    </message>
+    <message>
+        <source>重试</source>
+        <translation>Retry</translation>
+    </message>
+    <message>
+        <source>正在下载…</source>
+        <translation>Downloading…</translation>
+    </message>
+    <message>
+        <source>添加订阅？</source>
+        <translation>Add subscription?</translation>
+    </message>
+    <message>
+        <source>更新已有订阅？</source>
+        <translation>Update existing subscription?</translation>
+    </message>
+    <message>
         <source>订阅</source>
         <translation>Subscriptions</translation>
     </message>
@@ -2761,6 +2785,10 @@ prepend-rules:
         <translation>Delete</translation>
     </message>
     <message>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
         <source>导入订阅文件</source>
         <translation>Import subscription file</translation>
     </message>
@@ -2775,6 +2803,18 @@ prepend-rules:
 </context>
 <context>
     <name>ProfilesViewModel</name>
+    <message>
+        <source>订阅已添加</source>
+        <translation>Subscription added</translation>
+    </message>
+    <message>
+        <source>订阅已更新</source>
+        <translation>Subscription updated</translation>
+    </message>
+    <message>
+        <source>已保存，连接时校验</source>
+        <translation>Saved. Will validate on connection.</translation>
+    </message>
     <message>
         <source>订阅</source>
         <translation>Subscription</translation>
